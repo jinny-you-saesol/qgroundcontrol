@@ -1,3 +1,13 @@
+/****************************************************************************
+ *
+ * (c) 2021 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
+
 #include "ComponentInformationTranslationTest.h"
 #include "ComponentInformationTranslation.h"
 #include "QGCCachedFileDownload.h"
@@ -37,3 +47,4 @@ void ComponentInformationTranslationTest::readJson(const QByteArray& bytes, QJso
     QTEST_ASSERT(parseError.error == QJsonParseError::NoError);
     QVERIFY(!jsonDoc.isEmpty());
 }
+

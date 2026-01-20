@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 import QtQuick
 import QtQuick.Layouts
 
@@ -211,11 +220,11 @@ Item {
                     case MAVLink.MAV_BATTERY_CHARGE_STATE_OK:
                         if (!isNaN(battery.percentRemaining.rawValue)) {
                             if (battery.percentRemaining.rawValue > threshold1) {
-                                return qgcPal.colorGreen
+                                return qgcPal.colorGreen 
                             } else if (battery.percentRemaining.rawValue > threshold2) {
-                                return qgcPal.colorYellowGreen
+                                return qgcPal.colorYellowGreen 
                             } else {
-                                return qgcPal.colorYellow
+                                return qgcPal.colorYellow 
                             }
                         } else {
                             return qgcPal.text
@@ -230,7 +239,7 @@ Item {
                     default:
                         return qgcPal.text
                 }
-            }
+            }    
 
             function getBatterySvgSource() {
                 switch (battery.chargeState.rawValue) {
@@ -241,8 +250,8 @@ Item {
                             } else if (battery.percentRemaining.rawValue > threshold2) {
                                 return "/qmlimages/BatteryYellowGreen.svg"
                             } else {
-                                return "/qmlimages/BatteryYellow.svg"
-                            }
+                                return "/qmlimages/BatteryYellow.svg"    
+                            } 
                         }
                     case MAVLink.MAV_BATTERY_CHARGE_STATE_LOW:
                         return "/qmlimages/BatteryOrange.svg" // Low with orange svg
@@ -514,7 +523,7 @@ Item {
                                 enabled: fact.visible
                                 onEditingFinished: {
                                     // Validate and set the new threshold value
-                                    _batterySettings.setThreshold2(parseInt(text));
+                                    _batterySettings.setThreshold2(parseInt(text));                                
                                 }
                             }
                         }
@@ -565,7 +574,7 @@ Item {
                         mainWindow.showKnownVehicleComponentConfigPage(AutoPilotPlugin.KnownPowerVehicleComponent)
                         mainWindow.closeIndicatorDrawer()
                     }
-                }
+                }                
             }
         }
     }

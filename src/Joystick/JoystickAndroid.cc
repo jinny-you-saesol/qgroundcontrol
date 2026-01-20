@@ -1,7 +1,15 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "JoystickAndroid.h"
 #include "JoystickManager.h"
 #include "AndroidInterface.h"
-#include "MultiVehicleManager.h"
 #include "QGCLoggingCategory.h"
 
 #include <QtCore/QJniEnvironment>
@@ -186,7 +194,7 @@ int  JoystickAndroid::_getAndroidHatAxis(int axisHatCode) const
 {
     for (int i = 0; i < _axisCount; i++) {
         if (axisCode[i] == axisHatCode) {
-            return _getAxisValue(i);
+            return _getAxis(i);
         }
     }
 
@@ -259,7 +267,7 @@ static void jniUpdateAvailableJoysticks(JNIEnv *envA, jobject thizA)
 
     qCDebug(JoystickAndroidLog) << "jniUpdateAvailableJoysticks triggered";
 
-    emit JoystickManager::instance()->_updateAvailableJoysticksSignal();
+    emit JoystickManager::instance()->updateAvailableJoysticksSignal();
 }
 
 void JoystickAndroid::setNativeMethods()

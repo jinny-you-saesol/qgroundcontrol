@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 //-----------------------------------------------------------------------------
 // Our pipeline look like this:
 //
@@ -230,12 +239,10 @@ void GstVideoReceiver::stop()
     qCDebug(GstVideoReceiverLog) << "Stopping" << _uri;
 
     if (_teeProbeId != 0) {
-        if (_tee) {
-            GstPad *sinkpad = gst_element_get_static_pad(_tee, "sink");
-            if (sinkpad) {
-                gst_pad_remove_probe(sinkpad, _teeProbeId);
-                gst_clear_object(&sinkpad);
-            }
+        GstPad *sinkpad = gst_element_get_static_pad(_tee, "sink");
+        if (sinkpad) {
+            gst_pad_remove_probe(sinkpad, _teeProbeId);
+            gst_clear_object(&sinkpad);
         }
         _teeProbeId = 0;
     }
@@ -911,7 +918,7 @@ void GstVideoReceiver::_onNewSourcePad(GstPad *pad)
     qCDebug(GstVideoReceiverLog) << "Decoding started" << _uri;
 }
 
-void GstVideoReceiver::_logDecodebin3SelectedCodec(GstElement *decodebin3)
+void GstVideoReceiver::_logDecodebin3SelectedCodec(GstElement *decodebin3) 
 {
     GValue value = G_VALUE_INIT;
     GstIterator *iter = gst_bin_iterate_elements(GST_BIN(decodebin3));

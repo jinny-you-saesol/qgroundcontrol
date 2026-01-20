@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "MapsSettings.h"
 
 #include <QtCore/QSettings>
@@ -23,7 +32,7 @@ DECLARE_SETTINGGROUP(Maps, "Maps")
         deprecatedSettings.remove(kMaxMemCacheKey);
         newSettings.setValue("maxCacheMemorySize", maxMemCache);
     }
-
+ 
 }
 
 DECLARE_SETTINGSFACT(MapsSettings, maxCacheDiskSize)

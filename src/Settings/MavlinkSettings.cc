@@ -1,3 +1,13 @@
+
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "MavlinkSettings.h"
 #include "LinkManager.h"
 
@@ -37,6 +47,9 @@ DECLARE_SETTINGSFACT(MavlinkSettings, forwardMavlinkHostName)
 DECLARE_SETTINGSFACT(MavlinkSettings, forwardMavlinkAPMSupportHostName)
 DECLARE_SETTINGSFACT(MavlinkSettings, sendGCSHeartbeat)
 DECLARE_SETTINGSFACT(MavlinkSettings, gcsMavlinkSystemID)
+DECLARE_SETTINGSFACT(MavlinkSettings, requireMatchingMavlinkVersions)
+DECLARE_SETTINGSFACT(MavlinkSettings, enableEncryption)
+DECLARE_SETTINGSFACT(MavlinkSettings, encryptionKey)
 
 DECLARE_SETTINGSFACT_NO_FUNC(MavlinkSettings, mavlink2SigningKey)
 {

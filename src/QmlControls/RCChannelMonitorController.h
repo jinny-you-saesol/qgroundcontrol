@@ -1,3 +1,13 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
+
 #pragma once
 
 #include "FactPanelController.h"
@@ -22,10 +32,10 @@ public:
 
 signals:
     void channelCountChanged(int channelCount);
-    void channelValueChanged(int channel, int rcValue);
+    void channelRCValueChanged(int channel, int rcValue);
 
 private slots:
-    void channelValuesChanged(QVector<int> pwmValues);
+    void _rcChannelsChanged(int channelCount, int pwmValues[QGCMAVLink::maxRcChannels]);
 
 private:
     int _chanCount = 0;

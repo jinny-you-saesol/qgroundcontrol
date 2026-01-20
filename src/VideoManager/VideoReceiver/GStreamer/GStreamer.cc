@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "GStreamer.h"
 #include "GStreamerHelpers.h"
 #include "AppSettings.h"
@@ -274,7 +283,7 @@ bool _verifyPlugins()
     return result;
 }
 
-void _logDecoderRanks()
+void _logDecoderRanks() 
 {
     GList *decoderFactories = gst_element_factory_list_get_elements(
         static_cast<GstElementFactoryListType>(GST_ELEMENT_FACTORY_TYPE_DECODER | GST_ELEMENT_FACTORY_TYPE_MEDIA_VIDEO),
@@ -334,29 +343,6 @@ void _logDecoderRanks()
     gst_plugin_feature_list_free(decoderFactories);
 }
 
-void _lowerSoftwareDecoderRanks(GstRegistry *registry)
-{
-    static constexpr uint16_t NewRank  = GST_RANK_NONE;
-    if (!registry) {
-        qCCritical(GStreamerLog) << "Invalid registry!";
-        return;
-    }
-
-    const char* softDecoders[] = {"avdec_h264", "avdec_h265", "avdec_mjpeg", "avdec_mpeg2video", "avdec_mpeg4",
-                                  "avdec_vp8", "avdec_vp9", "dav1ddec", "vp8dec", "vp9dec"};
-
-    for (const char *name : softDecoders) {
-        GstPluginFeature *feature = gst_registry_lookup_feature(registry, name);
-        if (feature) {
-            qCDebug(GStreamerLog) << "Setting software decoder rank low:" << name << " rank:" << NewRank;
-            gst_plugin_feature_set_rank(feature, NewRank);
-            gst_object_unref(feature);
-        } else {
-            qCDebug(GStreamerLog) << "Software decoder not found:" << name;
-        }
-    }
-}
-
 void _changeFeatureRank(GstRegistry *registry, const char *featureName, uint16_t rank)
 {
     if (!registry || !featureName) {
@@ -393,6 +379,7 @@ void _prioritizeByHardwareClass(GstRegistry *registry, uint16_t prioritizedRank,
 
     qCDebug(GStreamerLog) << "Prioritizing" << (requireHardware ? "hardware" : "software")
                            << "video decoders with rank:" << prioritizedRank;
+
     int matchedFactories = 0;
     for (GList *node = decoderFactories; node != nullptr; node = node->next) {
         GstElementFactory *factory = GST_ELEMENT_FACTORY(node->data);
@@ -416,12 +403,6 @@ void _prioritizeByHardwareClass(GstRegistry *registry, uint16_t prioritizedRank,
     if (matchedFactories == 0) {
         qCWarning(GStreamerLog) << "No" << (requireHardware ? "hardware" : "software")
                                << "video decoder factories found to reprioritize.";
-    }
-
-   // Lower software decoder rank when using hardware decoders
-    if(requireHardware) {
-        qCCritical(GstVideoReceiverLog) << "Set the software decoder rank low.";
-        _lowerSoftwareDecoderRanks(registry);
     }
 
     gst_plugin_feature_list_free(decoderFactories);

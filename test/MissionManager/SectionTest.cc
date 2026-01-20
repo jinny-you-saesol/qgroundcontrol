@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "SectionTest.h"
 #include "SurveyComplexItem.h"
 #include "SimpleMissionItem.h"
@@ -9,7 +18,7 @@
 SectionTest::SectionTest(void)
     : _simpleItem(nullptr)
 {
-
+    
 }
 
 void SectionTest::init(void)

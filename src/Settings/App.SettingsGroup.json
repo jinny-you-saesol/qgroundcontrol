@@ -77,9 +77,7 @@
     "default":     50.0,
     "min":              0.0,
     "units":            "m",
-    "decimalPlaces":    1,
-    "userMin":          0.0,
-    "userMax":          121.92
+    "decimalPlaces":    1
 },
 {
     "name":             "audioMuted",
@@ -220,13 +218,6 @@
     "name":             "vworldToken",
     "shortDesc": "VWorld Token",
     "longDesc":  "Your personal access token for VWorld maps",
-    "type":             "string",
-    "default":     ""
-},
-{
-    "name":             "openaipToken",
-    "shortDesc": "OpenAIP API Key",
-    "longDesc":  "Your personal API key for OpenAIP aviation maps. Get one at https://www.openaip.net",
     "type":             "string",
     "default":     ""
 },

@@ -1,9 +1,21 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
 import QGroundControl
+
 import QGroundControl.Controls
+
 import QGroundControl.AppSettings
 
 Rectangle {
@@ -15,6 +27,7 @@ Rectangle {
     readonly property real _defaultTextWidth:   ScreenTools.defaultFontPixelWidth
     readonly property real _horizontalMargin:   _defaultTextWidth / 2
     readonly property real _verticalMargin:     _defaultTextHeight / 2
+    readonly property real _buttonHeight:       ScreenTools.isTinyScreen ? ScreenTools.defaultFontPixelHeight * 3 : ScreenTools.defaultFontPixelHeight * 2
 
     property bool _first: true
 
@@ -22,9 +35,9 @@ Rectangle {
 
     function showSettingsPage(settingsPage) {
         for (var i=0; i<buttonRepeater.count; i++) {
-            var loader = buttonRepeater.itemAt(i)
-            if (loader && loader.item && loader.item.text === settingsPage) {
-                loader.item.clicked()
+            var button = buttonRepeater.itemAt(i)
+            if (button.text === settingsPage) {
+                button.clicked()
                 break
             }
         }
@@ -47,9 +60,8 @@ Rectangle {
         }
     }
 
-    SettingsPagesModel { id: settingsPagesModel }
 
-    ButtonGroup { id: buttonGroup }
+    SettingsPagesModel { id: settingsPagesModel }
 
     QGCFlickable {
         id:                 buttonList
@@ -65,29 +77,24 @@ Rectangle {
 
         ColumnLayout {
             id:         buttonColumn
-            spacing:    0
+            spacing:    ScreenTools.defaultFontPixelHeight / 4
 
             property real _maxButtonWidth: 0
 
-            Component {
-                id: dividerComponent
-
-                Item { height: ScreenTools.defaultFontPixelHeight / 2 }
-            }
-
-            Component {
-                id: buttonComponent
+            Repeater {
+                id:     buttonRepeater
+                model:  settingsPagesModel
 
                 SettingsButton {
-                    text:               modelName
-                    icon.source:        modelIconUrl
-                    visible:            modelPageVisible()
-                    ButtonGroup.group:  buttonGroup
+                    Layout.fillWidth:   true
+                    text:               name
+                    icon.source:        iconUrl
+                    visible:            pageVisible()
 
                     onClicked: {
                         if (mainWindow.allowViewSwitch()) {
-                            if (rightPanel.source !== modelUrl) {
-                                rightPanel.source = modelUrl
+                            if (rightPanel.source !== url) {
+                                rightPanel.source = url
                             }
                             checked = true
                         }
@@ -104,34 +111,9 @@ Rectangle {
                         if (_commingFromRIDSettings) {
                             checked = false
                             _commingFromRIDSettings = false
-                            if (modelUrl == "qrc:/qml/QGroundControl/AppSettings/RemoteIDSettings.qml") {
+                            if (modelData.url == "qrc:/qml/QGroundControl/AppSettings/RemoteIDSettings.qml") {
                                 checked = true
                             }
-                        }
-                    }
-                }
-            }
-
-            Repeater {
-                id:     buttonRepeater
-                model:  settingsPagesModel
-
-                Loader {
-                    Layout.fillWidth: true
-                    sourceComponent: _sourceComponent()
-
-                    property var modelName: name
-                    property var modelIconUrl: iconUrl
-                    property var modelUrl: url
-                    property var modelPageVisible: pageVisible
-
-                    function _sourceComponent() {
-                        if (name === "Divider") {
-                            return dividerComponent
-                        } else if (pageVisible()) {
-                            return buttonComponent
-                        } else {
-                            return undefined
                         }
                     }
                 }
@@ -164,3 +146,4 @@ Rectangle {
         anchors.bottom:         parent.bottom
     }
 }
+

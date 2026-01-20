@@ -72,6 +72,21 @@
     "default":      255,
     "min":          1,
     "max":          255
+},
+{
+    "name":             "enableEncryption",
+    "shortDesc":        "Enable MAVLink encryption",
+    "longDesc":         "Enable AES-256-GCM encryption for incoming MAVLink messages. Encrypted messages will be automatically decrypted before processing.",
+    "type":             "bool",
+    "default":          true,
+    "qgcRebootRequired": false
+},
+{
+    "name":             "encryptionKey",
+    "shortDesc":        "Encryption Key (hex)",
+    "longDesc":         "32-byte encryption key in hexadecimal format (64 hex characters). This key must match the key used by the encryption proxy or vehicle.",
+    "type":             "string",
+    "default":          "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 }
 ]
 }

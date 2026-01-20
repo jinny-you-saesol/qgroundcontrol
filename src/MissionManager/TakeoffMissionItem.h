@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #pragma once
 
 #include "SimpleMissionItem.h"
@@ -10,7 +19,7 @@ class MissionSettingsItem;
 class TakeoffMissionItem : public SimpleMissionItem
 {
     Q_OBJECT
-
+    
 public:
     // Note: forLoad = true indicates that TakeoffMissionItem::load will be called onthe item
     TakeoffMissionItem(PlanMasterController* masterController, bool flyView, MissionSettingsItem* settingsItem, bool forLoad);

@@ -21,6 +21,7 @@
 
 🔍 For a deeper dive into using QGC, check out the [User Manual](https://docs.qgroundcontrol.com/en/) – although thanks to QGC's intuitive UI, you may not even need it!
 
+
 ---
 
 ### 🚁 *Key Features*
@@ -29,7 +30,7 @@
 - ⚙️ *Vehicle Setup*: Tailored configuration for *PX4* and *ArduPilot* platforms.
 - 🔧 *Fully Open Source*: Customize and extend the software to suit your needs.
 
-🎯 Check out the latest updates in our [New Features and Release Notes](https://github.com/mavlink/qgroundcontrol/blob/master/CHANGELOG.md).
+🎯 Check out the latest updates in our [New Features and Release Notes](https://github.com/mavlink/qgroundcontrol/blob/master/ChangeLog.md).
 
 ---
 
@@ -53,9 +54,3 @@ QGroundControl is *open-source*, meaning you have the power to shape it! Whether
 ---
 
 With QGroundControl, you're in full command of your UAV, ready to take your missions to the next level.
-
----
-
-### Stargazers over time
-
-[![Stargazers over time](https://starchart.cc/mavlink/qgroundcontrol.svg?variant=adaptive)](https://starchart.cc/mavlink/qgroundcontrol)

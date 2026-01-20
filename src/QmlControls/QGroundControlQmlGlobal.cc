@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "QGroundControlQmlGlobal.h"
 
 #include "QGCApplication.h"
@@ -268,9 +277,9 @@ QString QGroundControlQmlGlobal::altitudeModeExtraUnits(AltMode altMode)
     case AltitudeModeAbsolute:
         return tr("(AMSL)");
     case AltitudeModeCalcAboveTerrain:
-        return tr("(TerrC)");
+        return tr("(CalcT)");
     case AltitudeModeTerrainFrame:
-        return tr("(Terr)");
+        return tr("(TerrF)");
     case AltitudeModeMixed:
         qWarning() << "Internal Error: QGroundControlQmlGlobal::altitudeModeExtraUnits called with altMode == AltitudeModeMixed";
         return QString();
@@ -286,15 +295,15 @@ QString QGroundControlQmlGlobal::altitudeModeShortDescription(AltMode altMode)
     case AltitudeModeNone:
         return QString();
     case AltitudeModeRelative:
-        return tr("Relative");
+        return tr("Relative To Launch");
     case AltitudeModeAbsolute:
-        return tr("Absolute");
+        return tr("AMSL");
     case AltitudeModeCalcAboveTerrain:
-        return tr("TerrainC");
+        return tr("Calc Above Terrain");
     case AltitudeModeTerrainFrame:
-        return tr("Terrain");
+        return tr("Terrain Frame");
     case AltitudeModeMixed:
-        return tr("Waypoint");
+        return tr("Mixed Modes");
     }
 
     // Should never get here but makes some compilers happy
@@ -314,6 +323,11 @@ QString QGroundControlQmlGlobal::elevationProviderNotice()
 QString QGroundControlQmlGlobal::parameterFileExtension() const
 {
     return AppSettings::parameterFileExtension;
+}
+
+QString QGroundControlQmlGlobal::missionFileExtension() const
+{
+    return AppSettings::missionFileExtension;
 }
 
 QString QGroundControlQmlGlobal::telemetryFileExtension() const

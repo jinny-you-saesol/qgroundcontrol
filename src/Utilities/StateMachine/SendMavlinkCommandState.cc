@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "SendMavlinkCommandState.h"
 #include "MultiVehicleManager.h"
 #include "MissionCommandTree.h"
@@ -26,8 +35,8 @@ void SendMavlinkCommandState::setup(MAV_CMD command, double param1, double param
     _param6 = param6;
     _param7 = param7;
 
-    connect(this, &QState::entered, this, [this] ()
-        {
+    connect(this, &QState::entered, this, [this] () 
+        { 
             qCDebug(QGCStateMachineLog) << QStringLiteral("Sending %1 command").arg(MissionCommandTree::instance()->friendlyName(_command)) << " - " << Q_FUNC_INFO;
             _sendMavlinkCommand();
         });

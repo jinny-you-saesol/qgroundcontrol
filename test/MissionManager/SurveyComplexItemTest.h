@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #pragma once
 
 #include "TransectStyleComplexItemTestBase.h"
@@ -12,14 +21,14 @@ class MultiSignalSpy;
 class SurveyComplexItemTest : public TransectStyleComplexItemTestBase
 {
     Q_OBJECT
-
+    
 public:
     SurveyComplexItemTest(void);
 
 protected:
     void init(void) final;
     void cleanup(void) final;
-
+    
 #if 1
 private slots:
     void _testDirty(void);

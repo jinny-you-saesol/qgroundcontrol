@@ -1,3 +1,13 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
+
 #include "MissionControllerManagerTest.h"
 #include "MultiVehicleManager.h"
 #include "Vehicle.h"
@@ -7,7 +17,7 @@
 
 MissionControllerManagerTest::MissionControllerManagerTest(void)
 {
-
+    
 }
 
 void MissionControllerManagerTest::cleanup(void)
@@ -21,12 +31,12 @@ void MissionControllerManagerTest::cleanup(void)
 void MissionControllerManagerTest::_initForFirmwareType(MAV_AUTOPILOT firmwareType)
 {
     _connectMockLink(firmwareType);
-
+    
     // Wait for the Mission Manager to finish it's initial load
-
+    
     _missionManager = MultiVehicleManager::instance()->activeVehicle()->missionManager();
     QVERIFY(_missionManager);
-
+    
     _rgMissionManagerSignals[newMissionItemsAvailableSignalIndex] = SIGNAL(newMissionItemsAvailable(bool));
     _rgMissionManagerSignals[sendCompleteSignalIndex] =             SIGNAL(sendComplete(bool));
     _rgMissionManagerSignals[inProgressChangedSignalIndex] =        SIGNAL(inProgressChanged(bool));
@@ -35,13 +45,13 @@ void MissionControllerManagerTest::_initForFirmwareType(MAV_AUTOPILOT firmwareTy
     _multiSpyMissionManager = new MultiSignalSpy();
     Q_CHECK_PTR(_multiSpyMissionManager);
     QCOMPARE(_multiSpyMissionManager->init(_missionManager, _rgMissionManagerSignals, _cMissionManagerSignals), true);
-
+    
     if (_missionManager->inProgress()) {
         _multiSpyMissionManager->waitForSignalByIndex(newMissionItemsAvailableSignalIndex, _missionManagerSignalWaitTime);
         _multiSpyMissionManager->waitForSignalByIndex(inProgressChangedSignalIndex, _missionManagerSignalWaitTime);
         QCOMPARE(_multiSpyMissionManager->checkSignalByMask(newMissionItemsAvailableSignalMask | inProgressChangedSignalMask), true);
     }
-
+    
     QVERIFY(!_missionManager->inProgress());
     QCOMPARE(_missionManager->missionItems().count(), 0);
     _multiSpyMissionManager->clearAllSignals();

@@ -1,9 +1,20 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 import QtQuick
 import QtQuick.Effects
 import QtLocation
 import QtPositioning
 
 import QGroundControl
+
+
 import QGroundControl.Controls
 
 /// Marker for displaying a vehicle location on the map
@@ -45,10 +56,10 @@ MapQuickItem {
             blurMax: 32
             blurMultiplier: .1
         }
-
+            
         Repeater {
-            model: vehicle ? vehicle.gimbalController.gimbals : []
-
+            model: vehicle ? vehicle.gimbalController.gimbals : [] 
+            
             Item {
                 id:                           canvasItem
                 anchors.centerIn:             vehicleItem
@@ -119,6 +130,26 @@ MapQuickItem {
                 origin.x:       vehicleIcon.width  / 2
                 origin.y:       vehicleIcon.height / 2
                 angle:          isNaN(heading) ? 0 : heading
+            }
+        }
+
+        // Encryption status indicator - colored ring around vehicle
+        Rectangle {
+            id:                     encryptionIndicator
+            anchors.centerIn:       vehicleIcon
+            width:                  vehicleIcon.width * 1.3
+            height:                 vehicleIcon.height * 1.3
+            radius:                 width / 2
+            color:                  "transparent"
+            border.width:           3
+            border.color:           vehicle && vehicle.encryptedConnection ? "#00FF00" : "#FF6600"  // Green for encrypted, Orange for plain
+            visible:                !_adsbVehicle && vehicle
+            opacity:                0.8
+            z:                      -1  // Behind the vehicle icon
+            transform: Rotation {
+                origin.x:           encryptionIndicator.width  / 2
+                origin.y:           encryptionIndicator.height / 2
+                angle:              isNaN(heading) ? 0 : heading
             }
         }
 

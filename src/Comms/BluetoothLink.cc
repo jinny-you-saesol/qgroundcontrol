@@ -1,7 +1,16 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "BluetoothLink.h"
 
+#include "DeviceInfo.h"
 #include "QGCLoggingCategory.h"
-#include "QGCNetworkHelper.h"
 
 #include <QtCore/QCoreApplication>
 #include <QtCore/QPermissions>
@@ -15,7 +24,7 @@ BluetoothConfiguration::BluetoothConfiguration(const QString &name, QObject *par
     : LinkConfiguration(name, parent)
     , _deviceDiscoveryAgent(new QBluetoothDeviceDiscoveryAgent(this))
 {
-    qCDebug(BluetoothLinkLog) << this;
+    // qCDebug(BluetoothLinkLog) << Q_FUNC_INFO << this;
 
     _initDeviceDiscoveryAgent();
 }
@@ -25,7 +34,7 @@ BluetoothConfiguration::BluetoothConfiguration(const BluetoothConfiguration *cop
     , _device(copy->device())
     , _deviceDiscoveryAgent(new QBluetoothDeviceDiscoveryAgent(this))
 {
-    qCDebug(BluetoothLinkLog) << this;
+    // qCDebug(BluetoothLinkLog) << Q_FUNC_INFO << this;
 
     BluetoothConfiguration::copyFrom(copy);
 
@@ -36,7 +45,7 @@ BluetoothConfiguration::~BluetoothConfiguration()
 {
     stopScan();
 
-    qCDebug(BluetoothLinkLog) << this;
+    // qCDebug(BluetoothLinkLog) << Q_FUNC_INFO << this;
 }
 
 void BluetoothConfiguration::_initDeviceDiscoveryAgent()
@@ -55,9 +64,11 @@ void BluetoothConfiguration::_initDeviceDiscoveryAgent()
 
 void BluetoothConfiguration::copyFrom(const LinkConfiguration *source)
 {
+    Q_ASSERT(source);
     LinkConfiguration::copyFrom(source);
 
-    const BluetoothConfiguration *bluetoothSource = qobject_cast<const BluetoothConfiguration*>(source);
+    const BluetoothConfiguration *const bluetoothSource = qobject_cast<const BluetoothConfiguration*>(source);
+    Q_ASSERT(bluetoothSource);
 
     _device = bluetoothSource->device();
     emit deviceChanged();
@@ -93,7 +104,7 @@ void BluetoothConfiguration::saveSettings(QSettings &settings, const QString &ro
 
 QString BluetoothConfiguration::settingsTitle() const
 {
-    if (QGCNetworkHelper::isBluetoothAvailable()) {
+    if (QGCDeviceInfo::isBluetoothAvailable()) {
         return tr("Bluetooth Link Settings");
     }
 
@@ -166,14 +177,14 @@ BluetoothWorker::BluetoothWorker(const BluetoothConfiguration *config, QObject *
     : QObject(parent)
     , _config(config)
 {
-    qCDebug(BluetoothLinkLog) << this;
+    // qCDebug(BluetoothLinkLog) << Q_FUNC_INFO << this;
 }
 
 BluetoothWorker::~BluetoothWorker()
 {
     disconnectLink();
 
-    qCDebug(BluetoothLinkLog) << this;
+    // qCDebug(BluetoothLinkLog) << Q_FUNC_INFO << this;
 }
 
 bool BluetoothWorker::isConnected() const
@@ -183,14 +194,12 @@ bool BluetoothWorker::isConnected() const
 
 void BluetoothWorker::setupSocket()
 {
-    if (!_socket) {
-        _socket = new QBluetoothSocket(QBluetoothServiceInfo::RfcommProtocol, this);
-    }
+    Q_ASSERT(!_socket);
+    _socket = new QBluetoothSocket(QBluetoothServiceInfo::RfcommProtocol, this);
 
 #ifdef Q_OS_IOS
-    if (!_serviceDiscoveryAgent) {
-        _serviceDiscoveryAgent = new QBluetoothServiceDiscoveryAgent(this);
-    }
+    Q_ASSERT(!_serviceDiscoveryAgent);
+    _serviceDiscoveryAgent = new QBluetoothServiceDiscoveryAgent(this);
 #endif
 
     (void) connect(_socket, &QBluetoothSocket::connected, this, &BluetoothWorker::_onSocketConnected);
@@ -247,7 +256,6 @@ void BluetoothWorker::disconnectLink()
         _serviceDiscoveryAgent->stop();
     }
 #endif
-
     _socket->disconnectFromService();
 }
 
@@ -358,7 +366,7 @@ BluetoothLink::BluetoothLink(SharedLinkConfigurationPtr &config, QObject *parent
     , _worker(new BluetoothWorker(_bluetoothConfig))
     , _workerThread(new QThread(this))
 {
-    qCDebug(BluetoothLinkLog) << this;
+    // qCDebug(BluetoothLinkLog) << Q_FUNC_INFO << this;
 
     _checkPermission();
 
@@ -382,22 +390,19 @@ BluetoothLink::BluetoothLink(SharedLinkConfigurationPtr &config, QObject *parent
 
 BluetoothLink::~BluetoothLink()
 {
-    if (isConnected()) {
-        (void) QMetaObject::invokeMethod(_worker, "disconnectLink", Qt::BlockingQueuedConnection);
-        _onDisconnected();
-    }
+    BluetoothLink::disconnect();
 
     _workerThread->quit();
     if (!_workerThread->wait()) {
         qCWarning(BluetoothLinkLog) << "Failed to wait for Bluetooth Thread to close";
     }
 
-    qCDebug(BluetoothLinkLog) << this;
+    // qCDebug(BluetoothLinkLog) << Q_FUNC_INFO << this;
 }
 
 bool BluetoothLink::isConnected() const
 {
-    return _worker && _worker->isConnected();
+    return _worker->isConnected();
 }
 
 bool BluetoothLink::_connect()
@@ -407,22 +412,17 @@ bool BluetoothLink::_connect()
 
 void BluetoothLink::disconnect()
 {
-    if (isConnected()) {
-        (void) QMetaObject::invokeMethod(_worker, "disconnectLink", Qt::QueuedConnection);
-    }
+    (void) QMetaObject::invokeMethod(_worker, "disconnectLink", Qt::QueuedConnection);
 }
 
 void BluetoothLink::_onConnected()
 {
-    _disconnectedEmitted = false;
     emit connected();
 }
 
 void BluetoothLink::_onDisconnected()
 {
-    if (!_disconnectedEmitted.exchange(true)) {
-        emit disconnected();
-    }
+    emit disconnected();
 }
 
 void BluetoothLink::_onErrorOccurred(const QString &errorString)

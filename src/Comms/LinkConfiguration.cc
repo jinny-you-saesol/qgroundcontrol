@@ -1,5 +1,13 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "LinkConfiguration.h"
-#include "QGCLoggingCategory.h"
 #ifndef QGC_NO_SERIAL_LINK
 #include "SerialLink.h"
 #endif
@@ -16,13 +24,11 @@
 #include "AirLinkLink.h"
 #endif
 
-QGC_LOGGING_CATEGORY(LinkConfigurationLog, "Comms.LinkConfiguration")
-
 LinkConfiguration::LinkConfiguration(const QString &name, QObject *parent)
     : QObject(parent)
     , _name(name)
 {
-    qCDebug(LinkConfigurationLog) << this;
+    // qCDebug(AudioOutputLog) << Q_FUNC_INFO << this;
 }
 
 LinkConfiguration::LinkConfiguration(const LinkConfiguration *copy, QObject *parent)
@@ -33,14 +39,14 @@ LinkConfiguration::LinkConfiguration(const LinkConfiguration *copy, QObject *par
     , _autoConnect(copy->isAutoConnect())
     , _highLatency(copy->isHighLatency())
 {
-    qCDebug(LinkConfigurationLog) << this;
+    // qCDebug(AudioOutputLog) << Q_FUNC_INFO << this;
 
     Q_ASSERT(!_name.isEmpty());
 }
 
 LinkConfiguration::~LinkConfiguration()
 {
-    qCDebug(LinkConfigurationLog) << this;
+    // qCDebug(AudioOutputLog) << Q_FUNC_INFO << this;
 }
 
 void LinkConfiguration::copyFrom(const LinkConfiguration *source)
@@ -152,9 +158,7 @@ void LinkConfiguration::setLink(const SharedLinkInterfacePtr link)
         _link = link;
         emit linkChanged();
 
-        if (link.get()) {
-            (void) connect(link.get(), &LinkInterface::disconnected, this, &LinkConfiguration::linkChanged, Qt::QueuedConnection);
-        }
+        (void) connect(link.get(), &LinkInterface::disconnected, this, &LinkConfiguration::linkChanged, Qt::QueuedConnection);
     }
 }
 

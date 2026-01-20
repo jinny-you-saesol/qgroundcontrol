@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "QGCMapUrlEngine.h"
 
 #include <QtCore/QtMinMax>
@@ -62,8 +71,6 @@ const QList<SharedMapProvider> UrlFactory::_providers = {
     std::make_shared<LINZBasemapMapProvider>(),
 
     std::make_shared<OpenStreetMapProvider>(),
-
-    std::make_shared<OpenAIPMapProvider>(),
 
     std::make_shared<CustomURLMapProvider>(),
 

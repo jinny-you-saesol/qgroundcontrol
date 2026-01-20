@@ -36,7 +36,7 @@ add_subdirectory(Camera)
 add_subdirectory(Comms)
 add_subdirectory(FactSystem)
 add_subdirectory(FirmwarePlugin)
-add_subdirectory(FlyView)
+add_subdirectory(FlightDisplay)
 add_subdirectory(FlightMap)
 add_subdirectory(FollowMe)
 add_subdirectory(Gimbal)
@@ -103,14 +103,13 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         Qt6::Core5Compat
         Qt6::CorePrivate
         Qt6::Gui
-        Qt6::HttpServer
         Qt6::Network
         Qt6::Sensors
-        Qt6::StateMachine
         Qt6::Svg
         Qt6::TextToSpeech
         Qt6::Widgets
         Qt6::Xml
+        Qt6::StateMachine
 
         # Qt6 QML/Quick
         Qt6::Qml
@@ -123,7 +122,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         Qt6::LocationPrivate
         Qt6::Positioning
         Qt6::PositioningPrivate
-        Qt6::Sql
 
         # Qt6 Multimedia
         Qt6::Multimedia
@@ -135,7 +133,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         AutoPilotPluginsCommonModule
         FactControlsModule
         FirstRunPromptDialogsModule
-        FlyViewModule
+        FlightDisplayModule
         FlightMapModule
         QGroundControlControlsModule
         QGroundControlModule
@@ -163,6 +161,22 @@ if(NOT QGC_AIRLINK_DISABLED)
     target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE AirLinkModule)
 endif()
 
+# ----------------------------------------------------------------------------
+# OpenSSL for MAVLink Decryption (Optional)
+# ----------------------------------------------------------------------------
+find_package(OpenSSL)
+if(OPENSSL_FOUND)
+    # Use legacy variables instead of imported targets for compatibility
+    target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ${OPENSSL_LIBRARIES})
+    target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${OPENSSL_INCLUDE_DIR})
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE QGC_OPENSSL_AVAILABLE)
+    message(STATUS "OpenSSL found: ${OPENSSL_VERSION} - MAVLink decryption enabled")
+    message(STATUS "  Libraries: ${OPENSSL_LIBRARIES}")
+else()
+    message(WARNING "OpenSSL not found - MAVLink decryption will not be available")
+    message(WARNING "  Install with: sudo apt install libssl-dev")
+endif()
+
 # ============================================================================
 # Compile Definitions
 # ============================================================================
@@ -182,12 +196,6 @@ target_compile_definitions(${CMAKE_PROJECT_NAME}
 )
 
 # Build configuration-specific definitions
-target_compile_definitions(${CMAKE_PROJECT_NAME}
-    PRIVATE
-        QT_DISABLE_DEPRECATED_UP_TO=${QGC_QT_DISABLE_DEPRECATED_UP_TO}
-        QT_ENABLE_STRICT_MODE_UP_TO=${QGC_QT_ENABLE_STRICT_MODE_UP_TO}
-)
-
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     target_compile_definitions(${CMAKE_PROJECT_NAME}
         PRIVATE
@@ -198,15 +206,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release")
 else()
     target_compile_definitions(${CMAKE_PROJECT_NAME}
         PRIVATE
+            QT_DISABLE_DEPRECATED_UP_TO=0x060800
+            QT_ENABLE_STRICT_MODE_UP_TO=0x060800
             $<$<BOOL:${QGC_DEBUG_QML}>:QT_QML_DEBUG>
     )
 endif()
-
-# ============================================================================
-# Code Coverage Configuration
-# ============================================================================
-
-include(Coverage)
 
 # ============================================================================
 # Target Properties

@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "MissionCommandTreeEditorTest.h"
 #include "QGCCorePlugin.h"
 #include "FirmwarePlugin.h"
@@ -13,7 +22,7 @@
 
 MissionCommandTreeEditorTest::MissionCommandTreeEditorTest(void)
 {
-
+    
 }
 
 void MissionCommandTreeEditorTest::_testEditorsWorker(QGCMAVLink::FirmwareClass_t firmwareClass, QGCMAVLink::VehicleClass_t vehicleClass)
@@ -59,3 +68,4 @@ void MissionCommandTreeEditorTest::testEditors(void)
         }
     }
 }
+

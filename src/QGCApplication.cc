@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "QGCApplication.h"
 
 #include <QtCore/QEvent>
@@ -7,13 +16,12 @@
 #include <QtCore/QRegularExpression>
 #include <QtGui/QFontDatabase>
 #include <QtGui/QIcon>
-#include "QGCNetworkHelper.h"
+#include <QtNetwork/QNetworkProxyFactory>
 #include <QtQml/QQmlApplicationEngine>
 #include <QtQml/QQmlContext>
 #include <QtQuick/QQuickImageProvider>
 #include <QtQuick/QQuickWindow>
 #include <QtQuickControls2/QQuickStyle>
-#include <QtSvg/QSvgRenderer>
 
 #include <QtCore/private/qthread_p.h>
 
@@ -57,7 +65,7 @@ QGCApplication::QGCApplication(int &argc, char *argv[], const QGCCommandLinePars
     _msecsElapsedTime.start();
 
     // Setup for network proxy support
-    QGCNetworkHelper::initializeProxySupport();
+    QNetworkProxyFactory::setUseSystemConfiguration(true);
 
     bool fClearSettingsOptions = cli.clearSettingsOptions;  // Clear stored settings
     const bool fClearCache = cli.clearCache;                // Clear parameter/airframe caches
@@ -139,9 +147,6 @@ QGCApplication::QGCApplication(int &argc, char *argv[], const QGCCommandLinePars
 
     // We need to set language as early as possible prior to loading on JSON files.
     setLanguage();
-
-    // Force old SVG Tiny 1.2 behavior for compatibility
-    QSvgRenderer::setDefaultOptions(QtSvg::Tiny12FeaturesOnly);
 
 #ifndef QGC_DAILY_BUILD
     _checkForNewVersion();

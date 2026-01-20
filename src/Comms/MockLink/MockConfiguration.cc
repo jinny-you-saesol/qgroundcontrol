@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "MockConfiguration.h"
 #include "QGCLoggingCategory.h"
 
@@ -6,7 +15,7 @@ QGC_LOGGING_CATEGORY(MockConfigurationLog, "Comms.MockLink.MockConfiguration")
 MockConfiguration::MockConfiguration(const QString &name, QObject *parent)
     : LinkConfiguration(name, parent)
 {
-    qCDebug(MockConfigurationLog) << this;
+    // qCDebug(MockConfigurationLog) << Q_FUNC_INFO << this;
 }
 
 MockConfiguration::MockConfiguration(const MockConfiguration *copy, QObject *parent)
@@ -17,19 +26,21 @@ MockConfiguration::MockConfiguration(const MockConfiguration *copy, QObject *par
     , _incrementVehicleId(copy->incrementVehicleId())
     , _failureMode(copy->failureMode())
 {
-    qCDebug(MockConfigurationLog) << this;
+    // qCDebug(MockConfigurationLog) << Q_FUNC_INFO << this;
 }
 
 MockConfiguration::~MockConfiguration()
 {
-    qCDebug(MockConfigurationLog) << this;
+    // qCDebug(MockConfigurationLog) << Q_FUNC_INFO << this;
 }
 
 void MockConfiguration::copyFrom(const LinkConfiguration *source)
 {
+    Q_ASSERT(source);
     LinkConfiguration::copyFrom(source);
 
-    const MockConfiguration *mockLinkSource = qobject_cast<const MockConfiguration*>(source);
+    const MockConfiguration *const mockLinkSource = qobject_cast<const MockConfiguration*>(source);
+    Q_ASSERT(mockLinkSource);
 
     setFirmwareType(mockLinkSource->firmwareType());
     setVehicleType(mockLinkSource->vehicleType());

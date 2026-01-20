@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #pragma once
 
 #include "UnitTest.h"
@@ -11,19 +20,19 @@ class MultiSignalSpy;
 class MissionControllerManagerTest : public UnitTest
 {
     Q_OBJECT
-
+    
 public:
     MissionControllerManagerTest(void);
-
+    
 protected slots:
     void cleanup(void);
-
+    
 protected:
     void _initForFirmwareType(MAV_AUTOPILOT firmwareType);
     void _checkInProgressValues(bool inProgress);
-
+    
     MissionManager* _missionManager;
-
+    
     typedef struct {
         int             sequenceNumber;
         QGeoCoordinate  coordinate;
@@ -36,7 +45,7 @@ protected:
         bool            isCurrentItem;
         MAV_FRAME       frame;
     } ItemInfo_t;
-
+    
     typedef struct {
         const char*         itemStream;
         const ItemInfo_t    expectedItem;

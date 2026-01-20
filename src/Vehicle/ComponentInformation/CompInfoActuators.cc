@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "CompInfoActuators.h"
 #include "Vehicle.h"
 
@@ -13,3 +22,4 @@ void CompInfoActuators::setJson(const QString& metadataJsonFileName)
         vehicle->setActuatorsMetadata(compId, metadataJsonFileName);
     }
 }
+

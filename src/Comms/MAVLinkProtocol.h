@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #pragma once
 
 #include <QtCore/QByteArray>
@@ -8,7 +17,8 @@
 #include "LinkInterface.h"
 #include "MAVLinkLib.h"
 
-class QFile;
+class QGCTemporaryFile;
+class MAVLinkCrypto;
 
 Q_DECLARE_LOGGING_CATEGORY(MAVLinkProtocolLog)
 
@@ -42,16 +52,42 @@ public:
     /// Get the component id of this application
     static int getComponentId() { return MAV_COMP_ID_MISSIONPLANNER; }
 
+    /// Get the protocol version
+    static int getVersion() { return MAVLINK_VERSION; }
+
+    /// Get the currently configured protocol version
+    unsigned getCurrentVersion() const { return _currentVersion; }
+
     /// Reset the counters for all metadata for this link.
     void resetMetadataForLink(LinkInterface *link);
 
     /// Suspend/Restart logging during replay.
     void suspendLogForReplay(bool suspend) { _logSuspendReplay = suspend; }
 
+    /// Set protocol version
+    void setVersion(unsigned version);
+
     /// Checks the temp directory for log files which may have been left there.
     /// This could happen if QGC crashes without the temp log file being saved.
     /// Give the user an option to save these orphaned files.
     void checkForLostLogFiles();
+
+    /// Enable/disable MAVLink decryption
+    ///     @param enabled true to enable decryption
+    void setDecryptionEnabled(bool enabled);
+
+    /// Check if decryption is enabled
+    ///     @return true if decryption is enabled
+    bool isDecryptionEnabled() const;
+
+    /// Set decryption key from hexadecimal string
+    ///     @param keyHex Hexadecimal string representation of 32-byte key
+    ///     @return true if key was valid and set successfully
+    bool setDecryptionKey(const QString &keyHex);
+
+    /// Get the crypto instance (for statistics, etc.)
+    ///     @return Pointer to crypto instance, nullptr if not available
+    MAVLinkCrypto *crypto() const { return _crypto; }
 
 signals:
     /// Heartbeat received on link
@@ -77,6 +113,7 @@ public slots:
 
 private slots:
     void _vehicleCountChanged();
+    void _loadDecryptionSettings();
 
 private:
     void _logData(LinkInterface *link, const mavlink_message_t &message);
@@ -89,11 +126,13 @@ private:
 
     void _updateCounters(uint8_t mavlinkChannel, const mavlink_message_t &message);
     bool _updateStatus(LinkInterface *link, const SharedLinkInterfacePtr linkPtr, uint8_t mavlinkChannel, const mavlink_message_t &message);
+    void _updateVersion(LinkInterface *link, uint8_t mavlinkChannel);
 
     void _saveTelemetryLog(const QString &tempLogfile);
     bool _checkTelemetrySavePath();
+    void _updateVehicleEncryptionStatus(uint8_t sysid, bool encrypted);
 
-    QFile *_tempLogFile = nullptr;
+    QGCTemporaryFile * const _tempLogFile = nullptr;
 
     bool _logSuspendError = false;  ///< true: Logging suspended due to error
     bool _logSuspendReplay = false; ///< true: Logging suspended due to replay
@@ -105,7 +144,10 @@ private:
     uint64_t _totalLossCounter[MAVLINK_COMM_NUM_BUFFERS]{};     ///< Total messages lost during transmission.
     float _runningLossPercent[MAVLINK_COMM_NUM_BUFFERS]{};      ///< Loss rate
 
+    unsigned _currentVersion = 100;
     bool _initialized = false;
+
+    MAVLinkCrypto *_crypto = nullptr;  ///< MAVLink crypto module
 
     static constexpr const char *_tempLogFileTemplate = "FlightDataXXXXXX"; ///< Template for temporary log file
     static constexpr const char *_logFileExtension = "mavlink";             ///< Extension for log files

@@ -1,17 +1,25 @@
-#pragma once
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
 
-#include "LinkConfiguration.h"
-#include "LinkInterface.h"
+#pragma once
 
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QString>
+
 #ifdef Q_OS_ANDROID
 #include "qserialport.h"
 #else
 #include <QtSerialPort/QSerialPort>
 #endif
 
-#include <atomic>
+#include "LinkConfiguration.h"
+#include "LinkInterface.h"
 
 class QThread;
 class QTimer;
@@ -171,5 +179,4 @@ private:
     const SerialConfiguration *_serialConfig = nullptr;
     SerialWorker *_worker = nullptr;
     QThread *_workerThread = nullptr;
-    std::atomic<bool> _disconnectedEmitted{false};
 };

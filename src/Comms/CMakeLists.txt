@@ -20,6 +20,8 @@ target_sources(${CMAKE_PROJECT_NAME}
         LogReplayLinkController.h
         MAVLinkProtocol.cc
         MAVLinkProtocol.h
+        MAVLinkCrypto.cc
+        MAVLinkCrypto.h
         TCPLink.cc
         TCPLink.h
         UDPLink.cc

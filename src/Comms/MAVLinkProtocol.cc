@@ -1,22 +1,31 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "MAVLinkProtocol.h"
-#include "AppSettings.h"
+#include "MAVLinkCrypto.h"
 #include "LinkManager.h"
-#include "MavlinkSettings.h"
 #include "MultiVehicleManager.h"
+#include "Vehicle.h"
 #include "QGCApplication.h"
-#include "QGCFileHelper.h"
 #include "QGCLoggingCategory.h"
-#include "QmlObjectListModel.h"
+#include "QGCTemporaryFile.h"
 #include "SettingsManager.h"
+#include "MavlinkSettings.h"
+#include "AppSettings.h"
+#include "QmlObjectListModel.h"
 
 #include <QtCore/QApplicationStatic>
 #include <QtCore/QDir>
-#include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QMetaType>
 #include <QtCore/QSettings>
 #include <QtCore/QStandardPaths>
-#include <QtCore/QTimer>
 
 QGC_LOGGING_CATEGORY(MAVLinkProtocolLog, "Comms.MAVLinkProtocol")
 
@@ -24,7 +33,8 @@ Q_APPLICATION_STATIC(MAVLinkProtocol, _mavlinkProtocolInstance);
 
 MAVLinkProtocol::MAVLinkProtocol(QObject *parent)
     : QObject(parent)
-    , _tempLogFile(new QFile(this))
+    , _tempLogFile(new QGCTemporaryFile(QStringLiteral("%2.%3").arg(_tempLogFileTemplate, _logFileExtension), this))
+    , _crypto(new MAVLinkCrypto(this))
 {
     qCDebug(MAVLinkProtocolLog) << this;
 }
@@ -49,7 +59,20 @@ void MAVLinkProtocol::init()
 
     (void) connect(MultiVehicleManager::instance(), &MultiVehicleManager::vehicleRemoved, this, &MAVLinkProtocol::_vehicleCountChanged);
 
+    // Load decryption settings
+    _loadDecryptionSettings();
+
     _initialized = true;
+}
+
+void MAVLinkProtocol::setVersion(unsigned version)
+{
+    const QList<SharedLinkInterfacePtr> sharedLinks = LinkManager::instance()->links();
+    for (const SharedLinkInterfacePtr &interface : sharedLinks) {
+        mavlink_set_proto_version(interface.get()->mavlinkChannel(), version / 100);
+    }
+
+    _currentVersion = version;
 }
 
 void MAVLinkProtocol::resetMetadataForLink(LinkInterface *link)
@@ -93,7 +116,30 @@ void MAVLinkProtocol::receiveBytes(LinkInterface *link, const QByteArray &data)
         return;
     }
 
-    for (const uint8_t &byte: data) {
+    // Log raw incoming data
+    const uint8_t firstByte = data.isEmpty() ? 0 : static_cast<uint8_t>(data[0]);
+    qCDebug(MAVLinkProtocolLog) << "📥 receiveBytes:" << data.size() << "bytes, firstByte=0x" << QString::number(firstByte, 16);
+
+    // Decrypt data if encryption is enabled
+    QByteArray processedData = data;
+    bool wasEncrypted = false;
+    if (_crypto && _crypto->isEnabled()) {
+        qCDebug(MAVLinkProtocolLog) << "  Decryption enabled, checking packet...";
+        processedData = _crypto->decryptIfEncrypted(data, link);
+        wasEncrypted = _crypto->lastPacketWasEncrypted();
+        if (wasEncrypted) {
+            qCInfo(MAVLinkProtocolLog) << "🔓 Decrypted packet:" << data.size() << "→" << processedData.size() << "bytes";
+        }
+        if (processedData.isEmpty() && !data.isEmpty()) {
+            // Decryption failed or encrypted packet was dropped
+            qCWarning(MAVLinkProtocolLog) << "❌ Encrypted packet processing FAILED for" << data.size() << "bytes";
+            return;
+        }
+    } else {
+        qCDebug(MAVLinkProtocolLog) << "  Decryption disabled or not initialized";
+    }
+
+    for (const uint8_t &byte: processedData) {
         const uint8_t mavlinkChannel = link->mavlinkChannel();
         mavlink_message_t message{};
         mavlink_status_t status{};
@@ -102,14 +148,10 @@ void MAVLinkProtocol::receiveBytes(LinkInterface *link, const QByteArray &data)
             continue;
         }
 
-        // It's ok to get v1 HEARTBEAT messages on a v2 link:
-        //  PX4 defaults to sending V1 then switches to V2 after receiving a V2 message from GCS
-        //  ArduPilot always sends both versions
-        if (message.msgid != MAVLINK_MSG_ID_HEARTBEAT && (status.flags & MAVLINK_STATUS_FLAG_IN_MAVLINK1)) {
-            link->reportMavlinkV1Traffic();
-            continue;
-        }
+        // Update vehicle encryption status
+        _updateVehicleEncryptionStatus(message.sysid, wasEncrypted);
 
+        _updateVersion(link, mavlinkChannel);
         _updateCounters(mavlinkChannel, message);
         if (!linkPtr->linkConfiguration()->isForwarding()) {
             _forward(message);
@@ -120,6 +162,25 @@ void MAVLinkProtocol::receiveBytes(LinkInterface *link, const QByteArray &data)
         if (!_updateStatus(link, linkPtr, mavlinkChannel, message)) {
             break;
         }
+    }
+}
+
+void MAVLinkProtocol::_updateVersion(LinkInterface *link, uint8_t mavlinkChannel)
+{
+    if (link->decodedFirstMavlinkPacket()) {
+        return;
+    }
+
+    link->setDecodedFirstMavlinkPacket(true);
+    const mavlink_status_t *const mavlinkStatus = mavlink_get_channel_status(mavlinkChannel);
+
+    if (mavlinkStatus->flags & MAVLINK_STATUS_FLAG_IN_MAVLINK1) {
+        return;
+    }
+
+    if (mavlink_get_proto_version(mavlinkChannel) == 1) {
+        qCDebug(MAVLinkProtocolLog) << "Switching outbound to mavlink 2.0 due to incoming mavlink 2.0 packet:" << mavlinkChannel;
+        setVersion(200);
     }
 }
 
@@ -301,20 +362,8 @@ void MAVLinkProtocol::_startLogging()
         return;
     }
 
-    // Generate unique temp file path for this logging session
-    const QString logPath = QGCFileHelper::uniqueTempPath(
-        QStringLiteral("%1.%2").arg(_tempLogFileTemplate, _logFileExtension));
-    if (logPath.isEmpty()) {
-        qCWarning(MAVLinkProtocolLog) << "Failed to generate temp log path";
-        _logSuspendError = true;
-        return;
-    }
-
-    _tempLogFile->setFileName(logPath);
-    if (!_tempLogFile->open(QIODevice::WriteOnly)) {
-        const QString message = QStringLiteral("Opening Flight Data file for writing failed. "
-            "Unable to write to %1. Please choose a different file location.")
-            .arg(_tempLogFile->fileName());
+    if (!_tempLogFile->open()) {
+        const QString message = QStringLiteral("Opening Flight Data file for writing failed. Unable to write to %1. Please choose a different file location.").arg(_tempLogFile->fileName());
         qgcApp()->showAppMessage(message, getName());
         _closeLogFile();
         _logSuspendError = true;
@@ -483,4 +532,77 @@ void MAVLinkProtocol::_vehicleCountChanged()
 int MAVLinkProtocol::getSystemId() const
 {
     return SettingsManager::instance()->mavlinkSettings()->gcsMavlinkSystemID()->rawValue().toInt();
+}
+
+void MAVLinkProtocol::setDecryptionEnabled(bool enabled)
+{
+    if (_crypto) {
+        _crypto->setEnabled(enabled);
+        qCDebug(MAVLinkProtocolLog) << "Decryption" << (enabled ? "enabled" : "disabled");
+    }
+}
+
+bool MAVLinkProtocol::isDecryptionEnabled() const
+{
+    return _crypto && _crypto->isEnabled();
+}
+
+bool MAVLinkProtocol::setDecryptionKey(const QString &keyHex)
+{
+    if (!_crypto) {
+        qCWarning(MAVLinkProtocolLog) << "Crypto module not available";
+        return false;
+    }
+
+    bool success = _crypto->setKeyFromHex(keyHex);
+    if (success) {
+        qCDebug(MAVLinkProtocolLog) << "Encryption key set successfully";
+        
+        // Save to settings
+        SettingsManager::instance()->mavlinkSettings()->encryptionKey()->setRawValue(keyHex);
+    } else {
+        qCWarning(MAVLinkProtocolLog) << "Failed to set encryption key";
+    }
+    
+    return success;
+}
+
+void MAVLinkProtocol::_loadDecryptionSettings()
+{
+    if (!_crypto) {
+        return;
+    }
+
+    MavlinkSettings *mavlinkSettings = SettingsManager::instance()->mavlinkSettings();
+    
+    // Load encryption enabled setting
+    bool encryptionEnabled = mavlinkSettings->enableEncryption()->rawValue().toBool();
+    _crypto->setEnabled(encryptionEnabled);
+    
+    // Load encryption key
+    QString keyHex = mavlinkSettings->encryptionKey()->rawValue().toString();
+    if (!keyHex.isEmpty()) {
+        if (_crypto->setKeyFromHex(keyHex)) {
+            qCDebug(MAVLinkProtocolLog) << "Loaded encryption key from settings";
+        } else {
+            qCWarning(MAVLinkProtocolLog) << "Failed to load encryption key from settings";
+        }
+    }
+    
+    qCDebug(MAVLinkProtocolLog) << "Encryption settings loaded: enabled=" << encryptionEnabled 
+                                 << "hasKey=" << _crypto->hasValidKey();
+}
+
+void MAVLinkProtocol::_updateVehicleEncryptionStatus(uint8_t sysid, bool encrypted)
+{
+    // Find the vehicle by system ID and update its encryption status
+    Vehicle *vehicle = MultiVehicleManager::instance()->getVehicleById(sysid);
+    if (vehicle) {
+        // Only update if changing to encrypted (don't flip back to plain)
+        if (encrypted && !vehicle->encryptedConnection()) {
+            qCInfo(MAVLinkProtocolLog) << "🔒 Vehicle" << sysid << "encryption status → ENCRYPTED";
+            vehicle->setEncryptedConnection(true);
+        }
+        // Don't set to false - once encrypted, stay encrypted for UI purposes
+    }
 }

@@ -1,6 +1,15 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "TCPLink.h"
+#include "DeviceInfo.h"
 #include "QGCLoggingCategory.h"
-#include "QGCNetworkHelper.h"
 
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
@@ -55,9 +64,11 @@ void TCPConfiguration::setPort(quint16 port)
 
 void TCPConfiguration::copyFrom(const LinkConfiguration *source)
 {
+    Q_ASSERT(source);
     LinkConfiguration::copyFrom(source);
 
-    const TCPConfiguration* tcpSource = qobject_cast<const TCPConfiguration*>(source);
+    const TCPConfiguration* const tcpSource = qobject_cast<const TCPConfiguration*>(source);
+    Q_ASSERT(tcpSource);
 
     setHost(tcpSource->host());
     setPort(tcpSource->port());
@@ -106,9 +117,8 @@ bool TCPWorker::isConnected() const
 
 void TCPWorker::setupSocket()
 {
-    if (!_socket) {
-        _socket = new QTcpSocket(this);
-    }
+    Q_ASSERT(!_socket);
+    _socket = new QTcpSocket(this);
 
     _socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
     _socket->setSocketOption(QAbstractSocket::KeepAliveOption, 1);
@@ -172,10 +182,6 @@ void TCPWorker::disconnectFromHost()
     qCDebug(TCPLinkLog) << "Attempting to disconnect from host:" << _config->host() << "port:" << _config->port();
 
     _socket->disconnectFromHost();
-
-    if (_socket->state() != QAbstractSocket::UnconnectedState) {
-        _socket->waitForDisconnected(1000);
-    }
 }
 
 void TCPWorker::writeData(const QByteArray &data)
@@ -271,10 +277,7 @@ TCPLink::TCPLink(SharedLinkConfigurationPtr &config, QObject *parent)
 
 TCPLink::~TCPLink()
 {
-    if (isConnected()) {
-        (void) QMetaObject::invokeMethod(_worker, "disconnectFromHost", Qt::BlockingQueuedConnection);
-        _onDisconnected();
-    }
+    (void) QMetaObject::invokeMethod(_worker, "disconnectFromHost", Qt::BlockingQueuedConnection);
 
     _workerThread->quit();
     if (!_workerThread->wait(DISCONNECT_TIMEOUT_MS)) {
@@ -286,7 +289,7 @@ TCPLink::~TCPLink()
 
 bool TCPLink::isConnected() const
 {
-    return _worker && _worker->isConnected();
+    return _worker->isConnected();
 }
 
 bool TCPLink::_connect()
@@ -296,22 +299,17 @@ bool TCPLink::_connect()
 
 void TCPLink::disconnect()
 {
-    if (isConnected()) {
-        (void) QMetaObject::invokeMethod(_worker, "disconnectFromHost", Qt::QueuedConnection);
-    }
+    (void) QMetaObject::invokeMethod(_worker, "disconnectFromHost", Qt::QueuedConnection);
 }
 
 void TCPLink::_onConnected()
 {
-    _disconnectedEmitted = false;
     emit connected();
 }
 
 void TCPLink::_onDisconnected()
 {
-    if (!_disconnectedEmitted.exchange(true)) {
-        emit disconnected();
-    }
+    emit disconnected();
 }
 
 void TCPLink::_onErrorOccurred(const QString &errorString)
@@ -337,5 +335,5 @@ void TCPLink::_writeBytes(const QByteArray& bytes)
 
 bool TCPLink::isSecureConnection() const
 {
-    return QGCNetworkHelper::isNetworkEthernet();
+    return QGCDeviceInfo::isNetworkEthernet();
 }

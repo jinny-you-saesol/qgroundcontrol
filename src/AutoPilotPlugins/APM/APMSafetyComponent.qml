@@ -1,10 +1,22 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
 import QGroundControl
+
 import QGroundControl.FactControls
+
 import QGroundControl.Controls
+
 
 SetupPage {
     id:             safetyPage
@@ -20,7 +32,7 @@ SetupPage {
 
             FactPanelController { id: controller; }
 
-            QGCPalette { id: qgcPal; colorGroupEnabled: true }
+            QGCPalette { id: ggcPal; colorGroupEnabled: true }
 
             property Fact _batt1Monitor:                    controller.getParameterFact(-1, "BATT_MONITOR")
             property Fact _batt2Monitor:                    controller.getParameterFact(-1, "BATT2_MONITOR", false /* reportMissing */)
@@ -43,9 +55,7 @@ SetupPage {
             property Fact _failsafeBatt1CritVoltage:        controller.getParameterFact(-1, "BATT_CRT_VOLT", false /* reportMissing */)
             property Fact _failsafeBatt2CritVoltage:        controller.getParameterFact(-1, "BATT2_CRT_VOLT", false /* reportMissing */)
 
-            // Older firmwares use ARMING_CHECK. Newer firmwares use ARMING_SKIPCHK.
-            property Fact _armingCheck: controller.getParameterFact(-1, "ARMING_CHECK", false /* reportMissing */)
-            property Fact _armingSkipCheck: controller.getParameterFact(-1, "ARMING_SKIPCHK", false /* reportMissing */)
+            property Fact _armingCheck: controller.getParameterFact(-1, "ARMING_CHECK")
 
             property real _margins:         ScreenTools.defaultFontPixelHeight
             property real _innerMargin:     _margins / 2
@@ -141,7 +151,7 @@ SetupPage {
                 Rectangle {
                     width:  battery1FailsafeLoader.x + battery1FailsafeLoader.width + _margins
                     height: battery1FailsafeLoader.y + battery1FailsafeLoader.height + _margins
-                    color:  qgcPal.windowShade
+                    color:  ggcPal.windowShade
 
                     Loader {
                         id:                 battery1FailsafeLoader
@@ -175,7 +185,7 @@ SetupPage {
                 Rectangle {
                     width:  battery2FailsafeLoader.x + battery2FailsafeLoader.width + _margins
                     height: battery2FailsafeLoader.y + battery2FailsafeLoader.height + _margins
-                    color:  qgcPal.windowShade
+                    color:  ggcPal.windowShade
 
                     Loader {
                         id:                 battery2FailsafeLoader
@@ -274,7 +284,7 @@ SetupPage {
                         id:     failsafeSettings
                         width:  fsGrid.x + fsGrid.width + _margins
                         height: fsGrid.y + fsGrid.height + _margins
-                        color:  qgcPal.windowShade
+                        color:  ggcPal.windowShade
 
                         GridLayout {
                             id:                 fsGrid
@@ -339,7 +349,7 @@ SetupPage {
                     Rectangle {
                         width:  generalFailsafeColumn.x + generalFailsafeColumn.width + _margins
                         height: generalFailsafeColumn.y + generalFailsafeColumn.height + _margins
-                        color:  qgcPal.windowShade
+                        color:  ggcPal.windowShade
 
                         Column {
                             id:                 generalFailsafeColumn
@@ -411,7 +421,7 @@ SetupPage {
                     Rectangle {
                         width:  mainLayout.width + (_margins * 2)
                         height: mainLayout.height + (_margins * 2)
-                        color:  qgcPal.windowShade
+                        color:  ggcPal.windowShade
 
                         ColumnLayout {
                             id:         mainLayout
@@ -539,7 +549,7 @@ SetupPage {
                         id:     rtlSettings
                         width:  landSpeedField.x + landSpeedField.width + _margins
                         height: landSpeedField.y + landSpeedField.height + _margins
-                        color:  qgcPal.windowShade
+                        color:  ggcPal.windowShade
 
                         QGCColoredImage {
                             id:                 icon
@@ -549,7 +559,7 @@ SetupPage {
                             anchors.top:        parent.top
                             height:             ScreenTools.defaultFontPixelWidth * 20
                             width:              ScreenTools.defaultFontPixelWidth * 20
-                            color:              qgcPal.text
+                            color:              ggcPal.text
                             sourceSize.width:   width
                             mipmap:             true
                             fillMode:           Image.PreserveAspectFit
@@ -651,7 +661,13 @@ SetupPage {
                 Column {
                     spacing: _margins / 2
 
-                    property Fact _rtlAltFact: controller.getParameterFact(-1, "r.RTL_ALTITUDE")
+                    property Fact _rtlAltFact: {
+                        if (controller.firmwareMajorVersion < 4 || (controller.firmwareMajorVersion === 4 && controller.firmwareMinorVersion < 5)) {
+                            return controller.getParameterFact(-1, "ALT_HOLD_RTL")
+                        } else {
+                            return controller.getParameterFact(-1, "RTL_ALTITUDE")
+                        }
+                    }
 
                     QGCLabel {
                         text:           qsTr("Return to Launch")
@@ -706,14 +722,14 @@ SetupPage {
                 spacing: _margins / 2
 
                 QGCLabel {
-                    text:           _armingCheck ? qsTr("Arming Checks") : qsTr("Skip Arming Checks")
+                    text:           qsTr("Arming Checks")
                     font.bold:      true
                 }
 
                 Rectangle {
                     width:  flowLayout.width
                     height: armingCheckInnerColumn.height + (_margins * 2)
-                    color:  qgcPal.windowShade
+                    color:  ggcPal.windowShade
 
                     Column {
                         id:                 armingCheckInnerColumn
@@ -727,8 +743,8 @@ SetupPage {
                             id:                 armingCheckBitmask
                             anchors.left:       parent.left
                             anchors.right:      parent.right
-                            firstEntryIsAll:    _armingCheck ? true : false
-                            fact:               _armingCheck ? _armingCheck : _armingSkipCheck
+                            firstEntryIsAll:    true
+                            fact:               _armingCheck
                         }
 
                         QGCLabel {
@@ -738,7 +754,7 @@ SetupPage {
                             wrapMode:       Text.WordWrap
                             color:          qgcPal.warningText
                             text:            qsTr("Warning: Turning off arming checks can lead to loss of Vehicle control.")
-                            visible:        _armingCheck ? _armingCheck.value != 1 : _armingSkipCheck.value != 0
+                            visible:        _armingCheck.value != 1
                         }
                     }
                 } // Rectangle - Arming checks

@@ -1,7 +1,18 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 import QtQuick
 
 import QGroundControl
 import QGroundControl.Controls
+
+
 
 /// This is the dial background for the compass
 
@@ -12,7 +23,7 @@ Item {
 
     function translateCenterToAngleX(radius, angle) {
         return radius * Math.sin(angle * (Math.PI / 180))
-    }
+    } 
 
     function translateCenterToAngleY(radius, angle) {
         return -radius * Math.cos(angle * (Math.PI / 180))
@@ -97,5 +108,5 @@ Item {
                 angle:      45 / 2 + (45 * index)
             }
         }
-    }
+    }    
 }

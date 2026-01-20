@@ -1,7 +1,13 @@
-#pragma once
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
 
-#include "LinkConfiguration.h"
-#include "LinkInterface.h"
+#pragma once
 
 #include <QtBluetooth/QBluetoothAddress>
 #include <QtBluetooth/QBluetoothDeviceDiscoveryAgent>
@@ -16,7 +22,8 @@
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QString>
 
-#include <atomic>
+#include "LinkConfiguration.h"
+#include "LinkInterface.h"
 
 class QThread;
 
@@ -200,5 +207,4 @@ private:
     const BluetoothConfiguration *_bluetoothConfig = nullptr;
     BluetoothWorker *_worker = nullptr;
     QThread *_workerThread = nullptr;
-    std::atomic<bool> _disconnectedEmitted{false};
 };

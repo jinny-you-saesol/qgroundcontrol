@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #pragma once
 
 #include <QtCore/QObject>
@@ -9,8 +18,6 @@
 Q_DECLARE_LOGGING_CATEGORY(JoystickManagerLog)
 
 class Joystick;
-class JoystickManagerSettings;
-class Vehicle;
 
 class JoystickManager : public QObject
 {
@@ -18,13 +25,10 @@ class JoystickManager : public QObject
     QML_ELEMENT
     QML_UNCREATABLE("")
     Q_MOC_INCLUDE("Joystick.h")
-
-    /// List of available joystick names
-    ///     Note: The active joystick name may be not in this list if the joystick is not currently connected
-    Q_PROPERTY(QStringList  availableJoystickNames READ availableJoystickNames NOTIFY availableJoystickNamesChanged)
-
-    /// Currently active joystick
-    Q_PROPERTY(Joystick *activeJoystick READ activeJoystick NOTIFY activeJoystickChanged)
+    Q_PROPERTY(QVariantList joysticks READ joysticks NOTIFY availableJoysticksChanged)
+    Q_PROPERTY(QStringList joystickNames READ joystickNames NOTIFY availableJoysticksChanged)
+    Q_PROPERTY(Joystick *activeJoystick READ activeJoystick WRITE setActiveJoystick NOTIFY activeJoystickChanged)
+    Q_PROPERTY(QString activeJoystickName READ activeJoystickName WRITE setActiveJoystickName NOTIFY activeJoystickNameChanged)
 
 public:
     explicit JoystickManager(QObject *parent = nullptr);
@@ -32,41 +36,38 @@ public:
 
     static JoystickManager *instance();
 
-    QStringList availableJoystickNames() const { return _name2JoystickMap.keys(); }
+    QVariantList joysticks();
+    QStringList joystickNames() const { return _name2JoystickMap.keys(); }
 
     Joystick *activeJoystick();
+    void setActiveJoystick(Joystick *joystick);
 
-    Q_INVOKABLE bool joystickEnabledForVehicle(Vehicle *vehicle) const;
-    Q_INVOKABLE void setJoystickEnabledForVehicle(Vehicle *vehicle, bool enabled);
+    QString activeJoystickName() const;
+    bool setActiveJoystickName(const QString &name);
 
 signals:
     void activeJoystickChanged(Joystick *joystick);
-    void availableJoystickNamesChanged();
-#if defined(Q_OS_ANDROID)
-    void _updateAvailableJoysticksSignal();
-#endif
+    void activeJoystickNameChanged(const QString &name);
+    void availableJoysticksChanged();
+    void updateAvailableJoysticksSignal();
 
 public slots:
     void init();
 
 private slots:
+    // TODO: move this to the right place: JoystickSDL.cc and JoystickAndroid.cc respectively and call through Joystick.cc
     void _updateAvailableJoysticks();
-    void _activeVehicleChanged(Vehicle *activeVehicle);
-    void _setActiveJoystickByName(const QString &name);
 
 private:
-    void _checkForAddedOrRemovedJoysticks();
     void _setActiveJoystickFromSettings();
-    void _setActiveJoystick(Joystick *joystick);
 
-    JoystickManagerSettings *_joystickManagerSettings = nullptr;
     Joystick *_activeJoystick = nullptr;
     QMap<QString, Joystick*> _name2JoystickMap;
 
-    int _checkForAddedOrRemovedJoysticksTimerCounter = 0;
-    QTimer _checkForAddedOrRemovedJoysticksTimer;
+    int _joystickCheckTimerCounter = 0;
+    QTimer _joystickCheckTimer;
 
     static constexpr int kTimeout = 1000;
     static constexpr const char *_settingsGroup = "JoystickManager";
-    static constexpr const char *_settingsKeyActiveNameJoystick = "ActiveJoystickName";
+    static constexpr const char *_settingsKeyActiveJoystick = "ActiveJoystick";
 };

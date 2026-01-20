@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "MockLink.h"
 #include "LinkManager.h"
 #include "MockLinkFTP.h"
@@ -53,7 +62,7 @@ MockLink::MockLink(SharedLinkConfigurationPtr &config, QObject *parent)
     , _missionItemHandler(new MockLinkMissionItemHandler(this))
     , _mockLinkFTP(new MockLinkFTP(_vehicleSystemId, _vehicleComponentId, this))
 {
-    qCDebug(MockLinkLog) << this;
+    // qCDebug(MockLinkLog) << Q_FUNC_INFO << this;
 
     // Initialize 5 ADS-B vehicles with different starting conditions _numberOfVehicles
     _adsbVehicles.resize(_numberOfVehicles);
@@ -78,7 +87,6 @@ MockLink::MockLink(SharedLinkConfigurationPtr &config, QObject *parent)
     _runningTime.start();
 
     _workerThread = new QThread(this);
-    _workerThread->setObjectName(QStringLiteral("Mock_%1").arg(_mockConfig->name()));
     _worker = new MockLinkWorker(this);
     _worker->moveToThread(_workerThread);
     (void) connect(_workerThread, &QThread::started, _worker, &MockLinkWorker::startWork);
@@ -99,14 +107,13 @@ MockLink::~MockLink()
         _workerThread->wait();
     }
 
-    qCDebug(MockLinkLog) << this;
+    // qCDebug(MockLinkLog) << Q_FUNC_INFO << this;
 }
 
 bool MockLink::_connect()
 {
     if (!_connected) {
         _connected = true;
-        _disconnectedEmitted = false;
         mavlink_status_t *const mavlinkStatus = mavlink_get_channel_status(mavlinkChannel());
         mavlinkStatus->flags &= ~MAVLINK_STATUS_FLAG_OUT_MAVLINK1;
         mavlink_status_t *const auxStatus = mavlink_get_channel_status(_getMavlinkAuxChannel());
@@ -123,15 +130,13 @@ void MockLink::disconnect()
 
     if (_connected) {
         _connected = false;
-        if (!_disconnectedEmitted.exchange(true)) {
-            emit disconnected();
-        }
+        emit disconnected();
     }
 }
 
 void MockLink::run1HzTasks()
 {
-    if (!_mavlinkStarted || !_connected || !mavlinkChannelIsSet()) {
+    if (!_mavlinkStarted || !_connected) {
         return;
     }
 
@@ -182,7 +187,7 @@ void MockLink::run10HzTasks()
         return;
     }
 
-    if (_mavlinkStarted && _connected && mavlinkChannelIsSet()) {
+    if (_mavlinkStarted && _connected) {
         _sendHeartBeat();
         if (_sendGPSPositionDelayCount > 0) {
             // We delay gps position for better testing
@@ -203,7 +208,7 @@ void MockLink::run500HzTasks()
         return;
     }
 
-    if (_mavlinkStarted && _connected && mavlinkChannelIsSet()) {
+    if (_mavlinkStarted && _connected) {
         _paramRequestListWorker();
         _logDownloadWorker();
         _availableModesWorker();
@@ -1042,6 +1047,46 @@ void MockLink::_handleParamRequestRead(const mavlink_message_t &msg)
     respondWithMavlinkMessage(responseMsg);
 }
 
+void MockLink::emitRemoteControlChannelRawChanged(int channel, uint16_t raw)
+{
+    uint16_t chanRaw[18]{};
+
+    for (int i = 0; i < 18; i++) {
+        chanRaw[i] = UINT16_MAX;
+    }
+    chanRaw[channel] = raw;
+
+    mavlink_message_t responseMsg{};
+    (void) mavlink_msg_rc_channels_pack_chan(
+        _vehicleSystemId,
+        _vehicleComponentId,
+        mavlinkChannel(),
+        &responseMsg,          // Outgoing message
+        0,                     // time since boot, ignored
+        18,                    // channel count
+        chanRaw[0],            // channel raw value
+        chanRaw[1],            // channel raw value
+        chanRaw[2],            // channel raw value
+        chanRaw[3],            // channel raw value
+        chanRaw[4],            // channel raw value
+        chanRaw[5],            // channel raw value
+        chanRaw[6],            // channel raw value
+        chanRaw[7],            // channel raw value
+        chanRaw[8],            // channel raw value
+        chanRaw[9],            // channel raw value
+        chanRaw[10],           // channel raw value
+        chanRaw[11],           // channel raw value
+        chanRaw[12],           // channel raw value
+        chanRaw[13],           // channel raw value
+        chanRaw[14],           // channel raw value
+        chanRaw[15],           // channel raw value
+        chanRaw[16],           // channel raw value
+        chanRaw[17],           // channel raw value
+        0                      // rss
+    );
+    respondWithMavlinkMessage(responseMsg);
+}
+
 void MockLink::_handleFTP(const mavlink_message_t &msg)
 {
     _mockLinkFTP->mavlinkMessageReceived(msg);
@@ -1256,38 +1301,28 @@ void MockLink::sendUnexpectedCommandAck(MAV_CMD command, MAV_RESULT ackResult)
 
 void MockLink::_respondWithAutopilotVersion()
 {
-    union FlightVersion {
-        uint32_t raw;
-
-        struct {
-            uint8_t type;   // bits 0–7
-            uint8_t patch;  // bits 8–15
-            uint8_t minor;  // bits 16–23
-            uint8_t major;  // bits 24–31
-        } parts;
-
-        FlightVersion(uint32_t version = 0) : raw(version) {}
-    };
-    FlightVersion flightVersion;
+    uint32_t flightVersion = 0;
 
 #ifndef QGC_NO_ARDUPILOT_DIALECT
     if (_firmwareType == MAV_AUTOPILOT_ARDUPILOTMEGA) {
-        if (_vehicleType == MAV_TYPE_SUBMARINE ) {
-            flightVersion.parts.major = 4;
-            flightVersion.parts.minor = 5;
-            flightVersion.parts.patch = 7;
+        if (_vehicleType == MAV_TYPE_FIXED_WING) {
+            flightVersion |= 9 << (8*2);
+        } else if (_vehicleType == MAV_TYPE_SUBMARINE ) {
+            flightVersion |= 5 << (8*2);
+        } else if (_vehicleType == MAV_TYPE_GROUND_ROVER ) {
+            flightVersion |= 5 << (8*2);
         } else {
-            flightVersion.parts.major = 4;
-            flightVersion.parts.minor = 6;
-            flightVersion.parts.patch = 3;
+            flightVersion |= 6 << (8*2);
         }
-        flightVersion.parts.type = FIRMWARE_VERSION_TYPE_OFFICIAL;
+        flightVersion |= 3 << (8*3);    // Major
+        flightVersion |= 0 << (8*1);    // Patch
+        flightVersion |= FIRMWARE_VERSION_TYPE_DEV << (8*0);
     } else if (_firmwareType == MAV_AUTOPILOT_PX4) {
 #endif
-        flightVersion.parts.major = 1;
-        flightVersion.parts.minor = 4;
-        flightVersion.parts.patch = 1;
-        flightVersion.parts.type = FIRMWARE_VERSION_TYPE_DEV;
+        flightVersion |= 1 << (8*3);
+        flightVersion |= 4 << (8*2);
+        flightVersion |= 1 << (8*1);
+        flightVersion |= FIRMWARE_VERSION_TYPE_DEV << (8*0);
 #ifndef QGC_NO_ARDUPILOT_DIALECT
     }
 #endif
@@ -1302,18 +1337,18 @@ void MockLink::_respondWithAutopilotVersion()
         mavlinkChannel(),
         &msg,
         capabilities,
-        flightVersion.raw,                                  // flight_sw_version,
-        0,                                                  // middleware_sw_version,
-        0,                                                  // os_sw_version,
-        0,                                                  // board_version,
-        reinterpret_cast<const uint8_t*>(&customVersion),   // flight_custom_version,
-        reinterpret_cast<const uint8_t*>(&customVersion),   // middleware_custom_version,
-        reinterpret_cast<const uint8_t*>(&customVersion),   // os_custom_version,
+        flightVersion,                          // flight_sw_version,
+        0,                                      // middleware_sw_version,
+        0,                                      // os_sw_version,
+        0,                                      // board_version,
+        reinterpret_cast<const uint8_t*>(&customVersion),    // flight_custom_version,
+        reinterpret_cast<const uint8_t*>(&customVersion),    // middleware_custom_version,
+        reinterpret_cast<const uint8_t*>(&customVersion),    // os_custom_version,
         _boardVendorId,
         _boardProductId,
-        0,                                                  // uid
-        0                                                   // uid2
-    );
+        0,                                      // uid
+        0
+    );                                          // uid2
     respondWithMavlinkMessage(msg);
 }
 
@@ -1554,12 +1589,12 @@ void MockLink::_sendRCChannels()
         _vehicleComponentId,
         mavlinkChannel(),
         &msg,
-        0, // time_boot_ms
-        16, // chancount
-        1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, // channel 1-8
-        1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500, // channel 9-16
-        UINT16_MAX, UINT16_MAX, // channel 17/18 unused
-        0 // rssi
+        0,                     // time_boot_ms
+        16,                    // chancount
+        1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500,   // channel 1-8
+        1500, 1500, 1500, 1500, 1500, 1500, 1500, 1500,   // channel 9-16
+        UINT16_MAX, UINT16_MAX,
+        0                      // rssi
     );
     respondWithMavlinkMessage(msg);
 }
@@ -1779,6 +1814,39 @@ void MockLink::_handleRequestMessageAutopilotVersion(const mavlink_command_long_
     _respondWithAutopilotVersion();
 }
 
+void MockLink::_handleRequestMessageProtocolVersion(const mavlink_command_long_t &request, bool &accepted)
+{
+    accepted = true;
+
+    switch (_failureMode) {
+    case MockConfiguration::FailNone:
+        break;
+    case MockConfiguration::FailInitialConnectRequestMessageProtocolVersionFailure:
+        accepted = false;
+        return;
+    case MockConfiguration::FailInitialConnectRequestMessageProtocolVersionLost:
+        accepted = true;
+        return;
+    default:
+        break;
+    }
+
+    const uint8_t nullHash[8]{};
+    mavlink_message_t responseMsg{};
+    (void) mavlink_msg_protocol_version_pack_chan(
+        _vehicleSystemId,
+        _vehicleComponentId,
+        mavlinkChannel(),
+        &responseMsg,
+        200,
+        100,
+        200,
+        nullHash,
+        nullHash
+    );
+    respondWithMavlinkMessage(responseMsg);
+}
+
 void MockLink::_handleRequestMessageDebug(const mavlink_command_long_t &request, bool &accepted, bool &noAck)
 {
     accepted = true;
@@ -1873,6 +1941,9 @@ void MockLink::_handleRequestMessage(const mavlink_command_long_t &request, bool
     switch (static_cast<int>(request.param1)) {
     case MAVLINK_MSG_ID_AUTOPILOT_VERSION:
         _handleRequestMessageAutopilotVersion(request, accepted);
+        break;
+    case MAVLINK_MSG_ID_PROTOCOL_VERSION:
+        _handleRequestMessageProtocolVersion(request, accepted);
         break;
     case MAVLINK_MSG_ID_COMPONENT_METADATA:
         if (_firmwareType == MAV_AUTOPILOT_PX4) {
@@ -2021,7 +2092,7 @@ void MockLink::_sendVideoInfo()
     }
 }
 
-void MockLink::_sendAvailableMode(uint8_t modeIndexOneBased)
+void MockLink::_sendAvailableMode(uint8_t modeIndexOneBased) 
 {
     if (modeIndexOneBased > _availableModesCount()) {
         qCWarning(MockLinkLog) << "modeIndexOneBased out of range" << modeIndexOneBased << _availableModesCount();

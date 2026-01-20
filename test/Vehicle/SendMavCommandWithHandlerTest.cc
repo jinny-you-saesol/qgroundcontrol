@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2020 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "SendMavCommandWithHandlerTest.h"
 #include "MultiVehicleManager.h"
 #include "MockLink.h"
@@ -68,7 +77,7 @@ void SendMavCommandWithHandlerTest::_testCaseWorker(TestCase_t& testCase)
     if (testCase.expectInProgressResult) {
         QVERIFY(QTest::qWaitFor([&]() { return _progressHandlerCalled; }, 10000));
     }
-
+    
     QVERIFY(QTest::qWaitFor([&]() { return _resultHandlerCalled; }, 10000));
     QCOMPARE(_mockLink->receivedMavCommandCount(testCase.command), testCase.expectedSendCount);
     QCOMPARE(vehicle->_findMavCommandListEntryIndex(MAV_COMP_ID_AUTOPILOT1, testCase.command), -1);

@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "FlyViewSettings.h"
 
 DECLARE_SETTINGGROUP(FlyView, "FlyView")
@@ -20,4 +29,3 @@ DECLARE_SETTINGSFACT(FlyViewSettings, instrumentQmlFile2)
 DECLARE_SETTINGSFACT(FlyViewSettings, requestControlAllowTakeover)
 DECLARE_SETTINGSFACT(FlyViewSettings, requestControlTimeout)
 DECLARE_SETTINGSFACT(FlyViewSettings, showJoystickIndicatorInToolbar)
-DECLARE_SETTINGSFACT(FlyViewSettings, enableAutomaticMissionPopups)

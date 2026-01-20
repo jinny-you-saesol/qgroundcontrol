@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #pragma once
 
 #include "PX4/px4_custom_mode.h"
@@ -11,8 +20,6 @@
 #include <QtCore/QMap>
 #include <QtCore/QMutex>
 #include <QtPositioning/QGeoCoordinate>
-
-#include <atomic>
 
 class MockLinkFTP;
 class MockLinkWorker;
@@ -44,6 +51,8 @@ public:
 
     int vehicleId() const { return _vehicleSystemId; }
     MAV_AUTOPILOT getFirmwareType() const { return _firmwareType; }
+
+    void emitRemoteControlChannelRawChanged(int channel, uint16_t raw);
 
     /// Sends the specified mavlink message to QGC
     void respondWithMavlinkMessage(const mavlink_message_t &msg);
@@ -175,6 +184,7 @@ private:
     void _handleParamMapRC(const mavlink_message_t &msg);
     void _handleRequestMessage(const mavlink_command_long_t &request, bool &accepted, bool &noAck);
     void _handleRequestMessageAutopilotVersion(const mavlink_command_long_t &request, bool &accepted);
+    void _handleRequestMessageProtocolVersion(const mavlink_command_long_t &request, bool &accepted);
     void _handleRequestMessageDebug(const mavlink_command_long_t &request, bool &accepted, bool &noAck);
     void _handleRequestMessageAvailableModes(const mavlink_command_long_t &request, bool &accepted);
     void _handleRequestMessageGimbalManagerInformation(const mavlink_command_long_t &request, bool &accepted);
@@ -311,6 +321,4 @@ private:
     static constexpr bool _mavlinkStarted = true;
 
     static QList<FlightMode_t> _availableFlightModes;
-
-    std::atomic<bool> _disconnectedEmitted{false};
 };

@@ -1,3 +1,12 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
+
 #include "Viewer3DTileQuery.h"
 
 #define MAX_TILE_COUNTS     200
@@ -218,3 +227,4 @@ QString MapTileQuery::getTileKey(int mapId, int x, int y, int zoomLevel)
 {
     return QString::asprintf("%010d%08d%08d%03d", mapId, x, y, zoomLevel);
 }
+

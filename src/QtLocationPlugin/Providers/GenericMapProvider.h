@@ -1,3 +1,11 @@
+/****************************************************************************
+ *
+ * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
+ *
+ * QGroundControl is licensed according to the terms in the file
+ * COPYING.md in the root of the source code directory.
+ *
+ ****************************************************************************/
 #pragma once
 
 #include "MapProvider.h"
@@ -101,23 +109,6 @@ private:
     QString _getURL(int x, int y, int zoom) const final;
 
     const QString _mapUrl = QStringLiteral("https://basemaps.linz.govt.nz/v1/tiles/aerial/EPSG:3857/%1/%2/%3.%4?api=d01ev80nqcjxddfvc6amyvkk1ka");
-};
-
-class OpenAIPMapProvider : public MapProvider
-{
-public:
-    OpenAIPMapProvider()
-        : MapProvider(
-            QStringLiteral("OpenAIP"),
-            QStringLiteral("https://www.openaip.net"),
-            QStringLiteral("png"),
-            QGC_AVERAGE_TILE_SIZE,
-            QGeoMapType::CustomMap) {}
-
-private:
-    QString _getURL(int x, int y, int zoom) const final;
-
-    const QString _mapUrl = QStringLiteral("https://api.tiles.openaip.net/api/data/openaip/%1/%2/%3.png");
 };
 
 class OpenStreetMapProvider : public MapProvider
