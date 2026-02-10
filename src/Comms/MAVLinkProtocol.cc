@@ -122,13 +122,12 @@ void MAVLinkProtocol::receiveBytes(LinkInterface *link, const QByteArray &data)
 
     // Decrypt data if encryption is enabled
     QByteArray processedData = data;
-    bool wasEncrypted = false;
+    bool isEncrypted = _crypto->isLinkEncrypted(link);
     if (_crypto && _crypto->isEnabled()) {
         qCDebug(MAVLinkProtocolLog) << "  Decryption enabled, checking packet...";
-        processedData = _crypto->decryptIfEncrypted(data, link);
-        wasEncrypted = _crypto->lastPacketWasEncrypted();
-        if (wasEncrypted) {
-            qCInfo(MAVLinkProtocolLog) << "🔓 Decrypted packet:" << data.size() << "→" << processedData.size() << "bytes";
+        processedData = _crypto->decryptIfEncrypted(data, link, &isEncrypted);
+        if (isEncrypted) {
+            //qCInfo(MAVLinkProtocolLog) << "🔓 Decrypted packet:" << data.size() << "→" << processedData.size() << "bytes" << "link=" << (void*)link;
         }
         if (processedData.isEmpty() && !data.isEmpty()) {
             // Decryption failed or encrypted packet was dropped
@@ -149,7 +148,7 @@ void MAVLinkProtocol::receiveBytes(LinkInterface *link, const QByteArray &data)
         }
 
         // Update vehicle encryption status
-        _updateVehicleEncryptionStatus(message.sysid, wasEncrypted);
+        _updateVehicleEncryptionStatus(message.sysid, isEncrypted);
 
         _updateVersion(link, mavlinkChannel);
         _updateCounters(mavlinkChannel, message);
@@ -602,6 +601,9 @@ void MAVLinkProtocol::_updateVehicleEncryptionStatus(uint8_t sysid, bool encrypt
         if (encrypted && !vehicle->encryptedConnection()) {
             qCInfo(MAVLinkProtocolLog) << "🔒 Vehicle" << sysid << "encryption status → ENCRYPTED";
             vehicle->setEncryptedConnection(true);
+        } else if (!encrypted && vehicle->encryptedConnection()) {
+            qCInfo(MAVLinkProtocolLog) << "🔓 Vehicle" << sysid << "encryption status → PLAIN";
+            vehicle->setEncryptedConnection(false);
         }
         // Don't set to false - once encrypted, stay encrypted for UI purposes
     }

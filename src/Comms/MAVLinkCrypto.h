@@ -60,8 +60,9 @@ public:
     /// Decrypt a packet if it's encrypted, otherwise return original data
     ///     @param data Raw data (may be encrypted or plain MAVLink)
     ///     @param link Link interface (for logging purposes)
+    ///     @param isEncrypted Output parameter indicating if packet was encrypted
     ///     @return Decrypted data or original data if not encrypted
-    QByteArray decryptIfEncrypted(const QByteArray &data, LinkInterface *link);
+    QByteArray decryptIfEncrypted(const QByteArray &data, LinkInterface *link, bool *isEncrypted = nullptr);
 
     /// Decrypt an encrypted packet
     ///     @param encryptedPacket Encrypted packet data

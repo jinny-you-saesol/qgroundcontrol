@@ -114,7 +114,7 @@ void LinkInterface::writeBytesThreadSafe(const char *bytes, int length)
     
     // Log outgoing packet (use plain qDebug to bypass category filtering)
     const uint8_t firstByte = data.isEmpty() ? 0 : static_cast<uint8_t>(data[0]);
-    qCInfo(LinkInterfaceLog) << "📤📤📤 SEND:" << length << "bytes, firstByte=0x" << QString::number(firstByte, 16) << "link=" << (void*)this;
+    //qCInfo(LinkInterfaceLog) << "📤📤📤 SEND:" << length << "bytes, firstByte=0x" << QString::number(firstByte, 16) << "link=" << (void*)this;
     
     // Encrypt outgoing data only if:
     // 1. Encryption is enabled
@@ -128,17 +128,17 @@ void LinkInterface::writeBytesThreadSafe(const char *bytes, int length)
     bool hasKey = hasCrypto && crypto->hasValidKey();
     bool linkEncrypted = hasCrypto && crypto->isLinkEncrypted(this);
     
-    qCInfo(LinkInterfaceLog) << "  Encryption check: crypto=" << hasCrypto 
-             << "enabled=" << isEnabled 
-             << "hasKey=" << hasKey 
-             << "linkEncrypted=" << linkEncrypted;
+    //qCInfo(LinkInterfaceLog) << "  Encryption check: crypto=" << hasCrypto 
+    //         << "enabled=" << isEnabled 
+    //         << "hasKey=" << hasKey 
+    //         << "linkEncrypted=" << linkEncrypted;
     
-    if (crypto && crypto->isEnabled() && crypto->hasValidKey() && crypto->isLinkEncrypted(this)) {
-        qCInfo(LinkInterfaceLog) << "🔐 Encrypting outgoing packet...";
+    if (crypto && crypto->isEnabled() && crypto->hasValidKey() && linkEncrypted) {
+        //qCInfo(LinkInterfaceLog) << "🔐 Encrypting outgoing packet...";
         QByteArray encryptedData = crypto->encrypt(data);
         if (!encryptedData.isEmpty()) {
             data = encryptedData;
-            qCInfo(LinkInterfaceLog) << "✅ Encrypted outgoing packet:" << length << "bytes →" << data.size() << "bytes";
+            //qCInfo(LinkInterfaceLog) << "✅ Encrypted outgoing packet:" << length << "bytes →" << data.size() << "bytes";
         } else {
             qCWarning(LinkInterfaceLog) << "❌ Failed to encrypt outgoing packet, sending unencrypted";
         }

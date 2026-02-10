@@ -133,9 +133,12 @@ bool MAVLinkCrypto::isEncryptedPacket(const QByteArray &data)
     return false;
 }
 
-QByteArray MAVLinkCrypto::decryptIfEncrypted(const QByteArray &data, LinkInterface *link)
+QByteArray MAVLinkCrypto::decryptIfEncrypted(const QByteArray &data, LinkInterface *link, bool *isEncrypted)
 {
     if (data.isEmpty()) {
+        if (isEncrypted) {
+            *isEncrypted = false;
+        }
         return data;
     }
 
@@ -144,15 +147,16 @@ QByteArray MAVLinkCrypto::decryptIfEncrypted(const QByteArray &data, LinkInterfa
 
     // Log incoming packet for debugging
     const uint8_t firstByte = data.isEmpty() ? 0 : static_cast<uint8_t>(data[0]);
-    qCDebug(MAVLinkCryptoLog) << "📥 Received packet:" << data.size() << "bytes, firstByte=0x" << QString::number(firstByte, 16);
+    qCDebug(MAVLinkCryptoLog) << "📥 Received packet:" << data.size() << "bytes, firstByte=0x" << QString::number(firstByte, 16) << "link=" << (void*)link;
 
     // Check if this looks like an encrypted packet
     if (!isEncryptedPacket(data)) {
         _stats.plainPackets++;
         _lastPacketWasEncrypted = false;
-        // NOTE: Don't set link to non-encrypted here!
-        // Once a link receives encrypted packets, keep it marked as encrypted.
-        // This prevents plain heartbeats from resetting the encryption status.
+        if (isEncrypted) {
+            *isEncrypted = false;
+        }
+        setLinkEncrypted(link, false);
         emit packetProcessed(false);
         qCDebug(MAVLinkCryptoLog) << "  → Plain MAVLink packet (magic=0x" << QString::number(firstByte, 16) << ")";
         return data;  // Return as-is (plain MAVLink)
@@ -161,9 +165,12 @@ QByteArray MAVLinkCrypto::decryptIfEncrypted(const QByteArray &data, LinkInterfa
     // It's encrypted - attempt to decrypt
     _stats.encryptedPackets++;
     _lastPacketWasEncrypted = true;
+    if (isEncrypted) {
+        *isEncrypted = true;
+    }
     setLinkEncrypted(link, true);  // Track per-link status
     
-    qCInfo(MAVLinkCryptoLog) << "🔐 ENCRYPTED packet detected!" << data.size() << "bytes";
+    //qCInfo(MAVLinkCryptoLog) << "🔐 ENCRYPTED packet detected!" << data.size() << "bytes";
 
 #ifndef QGC_OPENSSL_AVAILABLE
     static bool warnedOnce = false;
@@ -196,7 +203,7 @@ QByteArray MAVLinkCrypto::decryptIfEncrypted(const QByteArray &data, LinkInterfa
         _stats.decryptionSuccesses++;
         _stats.totalBytesDecrypted += decrypted.size();
         const uint8_t decryptedMagic = decrypted.isEmpty() ? 0 : static_cast<uint8_t>(decrypted[0]);
-        qCInfo(MAVLinkCryptoLog) << "✅ Decryption SUCCESS:" << data.size() << "→" << decrypted.size() << "bytes, magic=0x" << QString::number(decryptedMagic, 16);
+        //qCInfo(MAVLinkCryptoLog) << "✅ Decryption SUCCESS:" << data.size() << "→" << decrypted.size() << "bytes, magic=0x" << QString::number(decryptedMagic, 16);
         emit packetProcessed(true);  // Signal that an encrypted packet was successfully processed
         qCDebug(MAVLinkCryptoLog) << "Successfully decrypted packet:" 
                                    << data.size() << "bytes ->" << decrypted.size() << "bytes";
@@ -205,9 +212,9 @@ QByteArray MAVLinkCrypto::decryptIfEncrypted(const QByteArray &data, LinkInterfa
     // Emit statistics update every 100 packets
     if (_stats.totalPackets % 100 == 0) {
         emit statisticsUpdated(_stats.totalPackets, _stats.encryptedPackets, _stats.decryptionFailures);
-        qCInfo(MAVLinkCryptoLog) << "Stats: total=" << _stats.totalPackets
-                                  << "encrypted=" << _stats.encryptedPackets
-                                  << "failures=" << _stats.decryptionFailures;
+        //qCInfo(MAVLinkCryptoLog) << "Stats: total=" << _stats.totalPackets
+        //                          << "encrypted=" << _stats.encryptedPackets
+        //                          << "failures=" << _stats.decryptionFailures;
     }
 
     return decrypted;
@@ -466,9 +473,9 @@ void MAVLinkCrypto::resetStatistics()
 bool MAVLinkCrypto::isLinkEncrypted(LinkInterface *link) const
 {
     bool result = _linkEncryptionStatus.value(link, false);
-    qCInfo(MAVLinkCryptoLog) << "🔍 isLinkEncrypted: link=" << (void*)link << "result=" << result 
-                              << "mapSize=" << _linkEncryptionStatus.size()
-                              << "keys:" << _linkEncryptionStatus.keys();
+    //qCInfo(MAVLinkCryptoLog) << "🔍 isLinkEncrypted: link=" << (void*)link << "result=" << result 
+    //                          << "mapSize=" << _linkEncryptionStatus.size()
+    //                          << "keys:" << _linkEncryptionStatus.keys();
     return result;
 }
 
@@ -478,21 +485,21 @@ void MAVLinkCrypto::setLinkEncrypted(LinkInterface *link, bool encrypted)
         bool existsInMap = _linkEncryptionStatus.contains(link);
         bool wasEncrypted = _linkEncryptionStatus.value(link, false);
         
-        qCInfo(MAVLinkCryptoLog) << "📝 setLinkEncrypted ENTRY: link=" << (void*)link 
-                 << "encrypted=" << encrypted
-                 << "existsInMap=" << existsInMap
-                 << "wasEncrypted=" << wasEncrypted
-                 << "mapSize=" << _linkEncryptionStatus.size();
+        //qCInfo(MAVLinkCryptoLog) << "📝 setLinkEncrypted ENTRY: link=" << (void*)link 
+        //         << "encrypted=" << encrypted
+        //         << "existsInMap=" << existsInMap
+        //         << "wasEncrypted=" << wasEncrypted
+        //         << "mapSize=" << _linkEncryptionStatus.size();
         
         _linkEncryptionStatus[link] = encrypted;
         
         // Only log state changes
         if (encrypted && !wasEncrypted) {
-            qCInfo(MAVLinkCryptoLog) << "  → State change: PLAIN → ENCRYPTED";
+            qCInfo(MAVLinkCryptoLog) << "  → State change: PLAIN → ENCRYPTED" << "link=" << (void*)link;
         } else if (!encrypted && wasEncrypted) {
-            qCInfo(MAVLinkCryptoLog) << "  → State change: ENCRYPTED → PLAIN";
+            qCInfo(MAVLinkCryptoLog) << "  → State change: ENCRYPTED → PLAIN" << "link=" << (void*)link;
         } else {
-            qCInfo(MAVLinkCryptoLog) << "  → No state change (already" << (encrypted ? "ENCRYPTED" : "PLAIN") << ")";
+            //qCInfo(MAVLinkCryptoLog) << "  → No state change (already" << (encrypted ? "ENCRYPTED" : "PLAIN") << ")";
         }
     }
 }
