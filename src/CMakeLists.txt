@@ -164,13 +164,19 @@ endif()
 # ----------------------------------------------------------------------------
 # OpenSSL for MAVLink Decryption (Optional)
 # ----------------------------------------------------------------------------
-find_package(OpenSSL)
-if(OPENSSL_FOUND)
-    # Use legacy variables instead of imported targets for compatibility
+# Only search for OpenSSL if not explicitly provided via command line
+if(NOT DEFINED OPENSSL_CRYPTO_LIBRARY OR NOT DEFINED OPENSSL_SSL_LIBRARY)
+    find_package(OpenSSL)
+endif()
+
+if(OPENSSL_CRYPTO_LIBRARY AND OPENSSL_SSL_LIBRARY)
+    # Use explicitly provided or found libraries
+    set(OPENSSL_LIBRARIES ${OPENSSL_SSL_LIBRARY} ${OPENSSL_CRYPTO_LIBRARY})
     target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE ${OPENSSL_LIBRARIES})
     target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${OPENSSL_INCLUDE_DIR})
     target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE QGC_OPENSSL_AVAILABLE)
-    message(STATUS "OpenSSL found: ${OPENSSL_VERSION} - MAVLink decryption enabled")
+    message(STATUS "OpenSSL configured - MAVLink decryption enabled")
+    message(STATUS "  Include: ${OPENSSL_INCLUDE_DIR}")
     message(STATUS "  Libraries: ${OPENSSL_LIBRARIES}")
 else()
     message(WARNING "OpenSSL not found - MAVLink decryption will not be available")

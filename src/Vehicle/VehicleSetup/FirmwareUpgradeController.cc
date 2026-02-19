@@ -1,4 +1,4 @@
-﻿/****************************************************************************
+/****************************************************************************
  *
  * (c) 2009-2024 QGROUNDCONTROL PROJECT <http://www.qgroundcontrol.org>
  *
@@ -583,9 +583,14 @@ FirmwareUpgradeController::FirmwareVehicleType_t FirmwareUpgradeController::vehi
 
 void FirmwareUpgradeController::_determinePX4StableVersion(void)
 {
-    QGCFileDownload* downloader = new QGCFileDownload(this);
-    connect(downloader, &QGCFileDownload::downloadComplete, this, &FirmwareUpgradeController::_px4ReleasesGithubDownloadComplete);
-    downloader->download(QStringLiteral("https://api.github.com/repos/PX4/Firmware/releases"));
+    // HTTPS downloads disabled to prevent SSL library conflicts between AWS-LC and Qt's OpenSSL plugin
+    qCDebug(FirmwareUpgradeLog) << "PX4 stable version check disabled (HTTPS download disabled)";
+    return;
+    
+    // Original code (commented out to prevent crashes):
+    // QGCFileDownload* downloader = new QGCFileDownload(this);
+    // connect(downloader, &QGCFileDownload::downloadComplete, this, &FirmwareUpgradeController::_px4ReleasesGithubDownloadComplete);
+    // downloader->download(QStringLiteral("https://api.github.com/repos/PX4/Firmware/releases"));
 }
 
 void FirmwareUpgradeController::_px4ReleasesGithubDownloadComplete(QString /*remoteFile*/, QString localFile, QString errorMsg)

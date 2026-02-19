@@ -306,6 +306,10 @@ MavlinkCameraControl *FirmwarePlugin::createCameraControl(const mavlink_camera_i
 
 void FirmwarePlugin::checkIfIsLatestStable(Vehicle *vehicle) const
 {
+    // Version check disabled to prevent SSL library conflicts between AWS-LC and Qt's OpenSSL plugin
+    qCDebug(FirmwarePluginLog) << "Version check disabled";
+    return;
+    
     // This is required as mocklink uses a hardcoded firmware version
     if (qgcApp()->runningUnitTests()) {
         qCDebug(FirmwarePluginLog) << "Skipping version check";

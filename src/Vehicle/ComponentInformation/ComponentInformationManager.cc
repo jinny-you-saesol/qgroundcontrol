@@ -422,16 +422,20 @@ void RequestMetaDataTypeStateMachine::_requestFile(const QString& cacheFileTag, 
                     advance();
                 }
             } else {
-                connect(_compMgr->_cachedFileDownload, &QGCCachedFileDownload::downloadComplete, this,
-                        &RequestMetaDataTypeStateMachine::_httpDownloadComplete);
-                if (_compMgr->_cachedFileDownload->download(uri, crcValid ? 0 : ComponentInformationManager::cachedFileMaxAgeSec)) {
-                    _downloadStartTime.start();
-                } else {
-                    qCWarning(ComponentInformationManagerLog) << "RequestMetaDataTypeStateMachine::_requestFile QGCCachedFileDownload::download returned failure";
-                    disconnect(_compMgr->_cachedFileDownload, &QGCCachedFileDownload::downloadComplete, this,
-                               &RequestMetaDataTypeStateMachine::_httpDownloadComplete);
-                    advance();
-                }
+                // HTTP/HTTPS downloads disabled to prevent SSL library conflicts between AWS-LC and Qt's OpenSSL plugin
+                qCDebug(ComponentInformationManagerLog) << "HTTP/HTTPS downloads disabled, skipping:" << uri;
+                advance();
+                // Original code (commented out to prevent crashes):
+                // connect(_compMgr->_cachedFileDownload, &QGCCachedFileDownload::downloadComplete, this,
+                //         &RequestMetaDataTypeStateMachine::_httpDownloadComplete);
+                // if (_compMgr->_cachedFileDownload->download(uri, crcValid ? 0 : ComponentInformationManager::cachedFileMaxAgeSec)) {
+                //     _downloadStartTime.start();
+                // } else {
+                //     qCWarning(ComponentInformationManagerLog) << "RequestMetaDataTypeStateMachine::_requestFile QGCCachedFileDownload::download returned failure";
+                //     disconnect(_compMgr->_cachedFileDownload, &QGCCachedFileDownload::downloadComplete, this,
+                //                &RequestMetaDataTypeStateMachine::_httpDownloadComplete);
+                //     advance();
+                // }
             }
         } else {
             qCDebug(ComponentInformationManagerLog) << "Using cached file" << cachedFile;

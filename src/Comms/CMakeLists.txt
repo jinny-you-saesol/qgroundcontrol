@@ -36,6 +36,18 @@ qt_add_resources(${CMAKE_PROJECT_NAME} json_comm
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
+# PQC Hybrid Crypto Support
+# Pass OpenSSL paths to sscrypto subdirectory
+set(PQC_OPENSSL_INCLUDE_DIR ${OPENSSL_INCLUDE_DIR} CACHE INTERNAL "OpenSSL include for PQC")
+set(PQC_OPENSSL_CRYPTO_LIB ${OPENSSL_CRYPTO_LIBRARY} CACHE INTERNAL "OpenSSL crypto lib for PQC")
+
+add_subdirectory(${CMAKE_SOURCE_DIR}/sscrypto ${CMAKE_BINARY_DIR}/sscrypto)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE pqc_hybrid_crypto)
+target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE 
+    ${CMAKE_SOURCE_DIR}/sscrypto
+    ${OPENSSL_INCLUDE_DIR}
+)
+
 # Uncomment to enable Qt socket debugging
 # target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE QABSTRACTSOCKET_DEBUG)
 

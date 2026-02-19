@@ -105,14 +105,20 @@ void APMAirframeComponentController::_loadParametersFromDownloadFile(const QStri
 
 void APMAirframeComponentController::loadParameters(const QString &paramFile)
 {
-    QGuiApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
-
-    QGCFileDownload *const downloader = new QGCFileDownload(this);
-    (void) connect(downloader, &QGCFileDownload::downloadComplete, this, &APMAirframeComponentController::_githubJsonDownloadComplete);
-    const QString paramFileUrl = QStringLiteral("https://api.github.com/repos/ArduPilot/ardupilot/contents/Tools/Frame_params/%1?ref=master");
-    if (!downloader->download(paramFileUrl.arg(paramFile))) {
-        downloader->deleteLater();
-    }
+    // HTTPS downloads disabled to prevent SSL library conflicts between AWS-LC and Qt's OpenSSL plugin
+    qCWarning(APMAirframeComponentControllerLog) << "APM airframe parameter download disabled (HTTPS download disabled):" << paramFile;
+    QGuiApplication::restoreOverrideCursor();
+    return;
+    
+    // Original code (commented out to prevent crashes):
+    // QGuiApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
+    //
+    // QGCFileDownload *const downloader = new QGCFileDownload(this);
+    // (void) connect(downloader, &QGCFileDownload::downloadComplete, this, &APMAirframeComponentController::_githubJsonDownloadComplete);
+    // const QString paramFileUrl = QStringLiteral("https://api.github.com/repos/ArduPilot/ardupilot/contents/Tools/Frame_params/%1?ref=master");
+    // if (!downloader->download(paramFileUrl.arg(paramFile))) {
+    //     downloader->deleteLater();
+    // }
 }
 
 void APMAirframeComponentController::_githubJsonDownloadComplete(const QString& /*remoteFile*/, const QString &localFile, const QString &errorMsg)

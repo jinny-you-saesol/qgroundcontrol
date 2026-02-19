@@ -91,27 +91,33 @@ void TerrainQueryCopernicus::requestCarpetHeights(const QGeoCoordinate &swCoord,
 
 void TerrainQueryCopernicus::_sendQuery(const QString &path, const QUrlQuery &urlQuery)
 {
-    QUrl url(QString(CopernicusElevationProvider::kProviderURL) + QStringLiteral("/api/v1") + path);
-    url.setQuery(urlQuery);
-    qCDebug(TerrainQueryCopernicusLog) << Q_FUNC_INFO << url;
-
-    QNetworkRequest request(url);
-    QSslConfiguration sslConf = request.sslConfiguration();
-    sslConf.setPeerVerifyMode(QSslSocket::VerifyNone);
-    request.setSslConfiguration(sslConf);
-
-    QNetworkReply* const networkReply = _networkManager->get(request);
-    if (!networkReply) {
-        qCWarning(TerrainQueryCopernicusLog) << "QNetworkManager::Get did not return QNetworkReply";
-        _requestFailed();
-        return;
-    }
-
-    QGCFileDownload::setIgnoreSSLErrorsIfNeeded(*networkReply);
-
-    (void) connect(networkReply, &QNetworkReply::finished, this, &TerrainQueryCopernicus::_requestFinished);
-    (void) connect(networkReply, &QNetworkReply::sslErrors, this, &TerrainQueryCopernicus::_sslErrors);
-    (void) connect(networkReply, &QNetworkReply::errorOccurred, this, &TerrainQueryCopernicus::_requestError);
+    // HTTPS terrain queries disabled to prevent SSL library conflicts between AWS-LC and Qt's OpenSSL plugin
+    qCWarning(TerrainQueryCopernicusLog) << "Terrain queries disabled (HTTPS download disabled)";
+    _requestFailed();
+    return;
+    
+    // Original code (commented out to prevent crashes):
+    // QUrl url(QString(CopernicusElevationProvider::kProviderURL) + QStringLiteral("/api/v1") + path);
+    // url.setQuery(urlQuery);
+    // qCDebug(TerrainQueryCopernicusLog) << Q_FUNC_INFO << url;
+    //
+    // QNetworkRequest request(url);
+    // QSslConfiguration sslConf = request.sslConfiguration();
+    // sslConf.setPeerVerifyMode(QSslSocket::VerifyNone);
+    // request.setSslConfiguration(sslConf);
+    //
+    // QNetworkReply* const networkReply = _networkManager->get(request);
+    // if (!networkReply) {
+    //     qCWarning(TerrainQueryCopernicusLog) << "QNetworkManager::Get did not return QNetworkReply";
+    //     _requestFailed();
+    //     return;
+    // }
+    //
+    // QGCFileDownload::setIgnoreSSLErrorsIfNeeded(*networkReply);
+    //
+    // (void) connect(networkReply, &QNetworkReply::finished, this, &TerrainQueryCopernicus::_requestFinished);
+    // (void) connect(networkReply, &QNetworkReply::sslErrors, this, &TerrainQueryCopernicus::_sslErrors);
+    // (void) connect(networkReply, &QNetworkReply::errorOccurred, this, &TerrainQueryCopernicus::_requestError);
 }
 
 void TerrainQueryCopernicus::_requestFinished()
